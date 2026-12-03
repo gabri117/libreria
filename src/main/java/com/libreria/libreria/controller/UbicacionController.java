@@ -33,11 +33,13 @@ public class UbicacionController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UbicacionDTO> crear(@Valid @RequestBody UbicacionDTO dto) {
         return new ResponseEntity<>(ubicacionService.crear(dto), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<UbicacionDTO> actualizar(@PathVariable Integer id, @Valid @RequestBody UbicacionDTO dto) {
         return ResponseEntity.ok(ubicacionService.actualizar(id, dto));
     }

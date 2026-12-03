@@ -33,11 +33,13 @@ public class CategoriaController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<CategoriaDTO> crear(@Valid @RequestBody CategoriaDTO dto) {
         return new ResponseEntity<>(categoriaService.crear(dto), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<CategoriaDTO> actualizar(@PathVariable Integer id, @Valid @RequestBody CategoriaDTO dto) {
         return ResponseEntity.ok(categoriaService.actualizar(id, dto));
     }
