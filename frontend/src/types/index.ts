@@ -117,6 +117,23 @@ export interface SesionCaja {
     montoFinalContado?: number;
     diferencia?: number;
     estado: EstadoSesion;
+    // Desglose en tiempo real (solo cajas abiertas)
+    totalVentasEfectivo?: number;
+    totalIngresos?: number;
+    totalEgresos?: number;
+}
+
+export type TipoMovimientoCaja = 'Ingreso' | 'Retiro' | 'Gasto';
+
+export interface MovimientoCaja {
+    movimientoId?: number;
+    sesionId?: number;
+    usuarioId?: number;
+    usuarioNombre?: string;
+    tipo: TipoMovimientoCaja;
+    monto: number;
+    motivo: string;
+    fecha?: string;
 }
 
 export interface ProductoMasVendidoDTO {

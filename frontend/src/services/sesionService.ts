@@ -1,6 +1,6 @@
 import axios from 'axios';
 import axiosClient from '../api/axiosClient';
-import type { SesionCaja, AperturaCajaDTO, CierreCajaDTO } from '../types';
+import type { SesionCaja, AperturaCajaDTO, CierreCajaDTO, MovimientoCaja } from '../types';
 
 /**
  * Devuelve la caja abierta del usuario autenticado (el backend usa el token, no un id).
@@ -31,5 +31,15 @@ export const cerrarCaja = async (sesionId: number, data: CierreCajaDTO): Promise
 
 export const obtenerHistorialSesiones = async (): Promise<SesionCaja[]> => {
     const response = await axiosClient.get<SesionCaja[]>('/sesiones/historial');
+    return response.data;
+};
+
+export const registrarMovimiento = async (sesionId: number, data: MovimientoCaja): Promise<MovimientoCaja> => {
+    const response = await axiosClient.post<MovimientoCaja>(`/sesiones/${sesionId}/movimientos`, data);
+    return response.data;
+};
+
+export const obtenerMovimientos = async (sesionId: number): Promise<MovimientoCaja[]> => {
+    const response = await axiosClient.get<MovimientoCaja[]>(`/sesiones/${sesionId}/movimientos`);
     return response.data;
 };

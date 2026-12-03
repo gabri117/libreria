@@ -25,4 +25,9 @@ public class SesionCajaDTO {
     private BigDecimal montoFinalContado;
     private BigDecimal diferencia;
     private EstadoSesion estado;
+
+    // Desglose del efectivo (solo se calcula para cajas abiertas)
+    private BigDecimal totalVentasEfectivo;
+    private BigDecimal totalIngresos;
+    private BigDecimal totalEgresos;
 }
