@@ -19,6 +19,11 @@ public interface VentaRepository extends JpaRepository<Venta, Integer> {
 
         List<Venta> findBySesion_SesionIdAndEstado(Integer sesionId, EstadoVenta estado);
 
+        /** Bloquea la fila de la venta para que dos anulaciones simultáneas no restauren stock dos veces. */
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT v FROM Venta v WHERE v.ventaId = :id")
+        java.util.Optional<Venta> findByIdForUpdate(@Param("id") Integer id);
+
         List<Venta> findAllByOrderByFechaVentaDesc();
 
         List<Venta> findByUsuario_UsuarioIdOrderByFechaVentaDesc(Integer usuarioId);

@@ -54,10 +54,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const getPrecioCorrecto = (producto: Producto, cliente: Cliente | null): number => {
-        if (cliente?.nivelPrecioAsignado === 'Mayorista') {
+        // Igual que el backend: si falta el precio mayorista/costo (0 o vacío), se usa el público.
+        if (cliente?.nivelPrecioAsignado === 'Mayorista' && producto.precioMayorista > 0) {
             return producto.precioMayorista;
         }
-        if (cliente?.nivelPrecioAsignado === 'Costo') {
+        if (cliente?.nivelPrecioAsignado === 'Costo' && producto.precioCosto > 0) {
             return producto.precioCosto;
         }
         return producto.precioVenta;

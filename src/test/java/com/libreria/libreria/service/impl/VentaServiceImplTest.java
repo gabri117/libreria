@@ -209,7 +209,7 @@ class VentaServiceImplTest {
                 .detalles(new ArrayList<>(List.of(detalle)))
                 .build();
 
-        when(ventaRepository.findById(50)).thenReturn(Optional.of(venta));
+        when(ventaRepository.findByIdForUpdate(50)).thenReturn(Optional.of(venta));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
         when(productoRepository.findByIdForUpdate(5)).thenReturn(Optional.of(producto));
         when(ventaRepository.save(any(Venta.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -218,5 +218,62 @@ class VentaServiceImplTest {
 
         assertEquals(EstadoVenta.Anulada, result.getEstado());
         assertEquals(13, producto.getCantidadStock());
+    }
+
+    @Test
+    void anularVenta_deCajaCerrada_esRechazada() {
+        SesionCaja sesionCerrada = SesionCaja.builder()
+                .sesionId(11)
+                .estado(EstadoSesion.Cerrada)
+                .usuarioApertura(vendedor)
+                .montoInicial(BigDecimal.ZERO)
+                .build();
+        Venta venta = Venta.builder()
+                .ventaId(51)
+                .cliente(clientePublico)
+                .usuario(vendedor)
+                .sesion(sesionCerrada)
+                .estado(EstadoVenta.Completada)
+                .metodoPago(MetodoPago.Efectivo)
+                .montoTotal(new BigDecimal("25.00"))
+                .detalles(new ArrayList<>())
+                .build();
+        when(ventaRepository.findByIdForUpdate(51)).thenReturn(Optional.of(venta));
+
+        assertThrows(com.libreria.libreria.exception.BusinessException.class,
+                () -> ventaService.anularVenta(51, 1, "Error"));
+        verify(ventaRepository, never()).save(any());
+    }
+
+    @Test
+    void anularVenta_sinMotivo_esRechazada() {
+        assertThrows(IllegalArgumentException.class, () -> ventaService.anularVenta(51, 1, "  "));
+    }
+
+    @Test
+    void crearVenta_mayoristaSinPrecioMayorista_cobraPrecioPublico() {
+        Cliente mayorista = Cliente.builder()
+                .clienteId(2)
+                .nombreCompleto("Colegio")
+                .nivelPrecioAsignado(NivelPrecio.Mayorista)
+                .build();
+        producto.setPrecioMayorista(BigDecimal.ZERO);
+        when(clienteRepository.findById(2)).thenReturn(Optional.of(mayorista));
+        when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
+        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(productoRepository.findByIdForUpdate(5)).thenReturn(Optional.of(producto));
+        when(ventaRepository.save(any(Venta.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        VentaDTO request = VentaDTO.builder()
+                .clienteId(2)
+                .usuarioId(1)
+                .sesionId(10)
+                .metodoPago(MetodoPago.Efectivo)
+                .detalles(List.of(DetalleVentaDTO.builder().productoId(5).cantidad(2).build()))
+                .build();
+
+        VentaDTO result = ventaService.crearVenta(request);
+
+        assertEquals(0, new BigDecimal("50.00").compareTo(result.getMontoTotal()));
     }
 }
