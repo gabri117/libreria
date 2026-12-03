@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode, useMemo } from 'react';
+import { createContext, useContext, useState, type ReactNode, useMemo } from 'react';
 import type { Producto, Cliente } from '../types';
 import { redondear } from '../utils/money';
 import { useAuth } from './AuthContext';
@@ -45,10 +45,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const usuarioId = user?.usuarioId ?? null;
 
     // Al cerrar sesión o cambiar de usuario, el carrito del vendedor anterior no debe heredarse.
-    useEffect(() => {
+    // (Patrón de React para reiniciar estado cuando cambia un valor, sin useEffect.)
+    const [usuarioPrevio, setUsuarioPrevio] = useState(usuarioId);
+    if (usuarioPrevio !== usuarioId) {
+        setUsuarioPrevio(usuarioId);
         setItems([]);
         setCliente(null);
-    }, [usuarioId]);
+    }
 
     const getPrecioCorrecto = (producto: Producto, cliente: Cliente | null): number => {
         if (cliente?.nivelPrecioAsignado === 'Mayorista') {
