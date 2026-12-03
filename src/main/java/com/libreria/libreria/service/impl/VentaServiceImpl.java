@@ -67,7 +67,8 @@ public class VentaServiceImpl implements VentaService {
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Usuario no encontrado ID: " + ventaDTO.getUsuarioId()));
 
-                SesionCaja sesion = sesionCajaRepository.findById(ventaDTO.getSesionId())
+                // Se bloquea la caja: una venta no puede colarse mientras la caja se está cerrando
+                SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(ventaDTO.getSesionId())
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Sesion no encontrada ID: " + ventaDTO.getSesionId()));
 

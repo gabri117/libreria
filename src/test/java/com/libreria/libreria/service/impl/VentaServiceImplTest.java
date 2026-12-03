@@ -82,7 +82,7 @@ class VentaServiceImplTest {
     void crearVenta_exitosa_calculaTotalYDescuentaStock() {
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clientePublico));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(productoRepository.findByIdForUpdate(5)).thenReturn(Optional.of(producto));
         when(ventaRepository.save(any(Venta.class))).thenAnswer(inv -> {
             Venta v = inv.getArgument(0);
@@ -114,7 +114,7 @@ class VentaServiceImplTest {
     void crearVenta_stockInsuficiente_lanzaExcepcion() {
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clientePublico));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(productoRepository.findByIdForUpdate(5)).thenReturn(Optional.of(producto));
 
         VentaDTO request = VentaDTO.builder()
@@ -149,7 +149,7 @@ class VentaServiceImplTest {
                 .build();
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clientePublico));
         when(usuarioRepository.findById(2)).thenReturn(Optional.of(otroVendedor));
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
 
         VentaDTO request = VentaDTO.builder()
                 .clienteId(1)
@@ -169,7 +169,7 @@ class VentaServiceImplTest {
     void crearVenta_descuentoMayorQueSubtotal_lanzaIllegalArgumentException() {
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clientePublico));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(productoRepository.findByIdForUpdate(5)).thenReturn(Optional.of(producto));
 
         VentaDTO request = VentaDTO.builder()
@@ -260,7 +260,7 @@ class VentaServiceImplTest {
         producto.setPrecioMayorista(BigDecimal.ZERO);
         when(clienteRepository.findById(2)).thenReturn(Optional.of(mayorista));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(productoRepository.findByIdForUpdate(5)).thenReturn(Optional.of(producto));
         when(ventaRepository.save(any(Venta.class))).thenAnswer(inv -> inv.getArgument(0));
 

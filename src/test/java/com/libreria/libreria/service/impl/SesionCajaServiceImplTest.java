@@ -85,7 +85,7 @@ class SesionCajaServiceImplTest {
 
     @Test
     void cerrarSesion_porOtroVendedor_esRechazado() {
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
 
         CierreCajaDTO dto = CierreCajaDTO.builder().usuarioId(2).montoFinalContado(new BigDecimal("100.00")).build();
 
@@ -95,7 +95,7 @@ class SesionCajaServiceImplTest {
 
     @Test
     void cerrarSesion_porAdministrador_esPermitido() {
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(usuarioRepository.findById(2)).thenReturn(Optional.of(otroVendedor));
         when(ventaRepository.findBySesion_SesionIdAndEstado(10, EstadoVenta.Completada)).thenReturn(List.of());
         when(sesionCajaRepository.save(any(SesionCaja.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -118,7 +118,7 @@ class SesionCajaServiceImplTest {
         Venta legacy = Venta.builder().metodoPago(MetodoPago.Efectivo)
                 .montoTotal(new BigDecimal("10.00")).build();
 
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
         when(ventaRepository.findBySesion_SesionIdAndEstado(10, EstadoVenta.Completada))
                 .thenReturn(List.of(efectivo, tarjeta, mixta, legacy));
@@ -156,7 +156,7 @@ class SesionCajaServiceImplTest {
         com.libreria.libreria.model.MovimientoCaja gasto = com.libreria.libreria.model.MovimientoCaja.builder()
                 .tipo(com.libreria.libreria.model.enums.TipoMovimientoCaja.Gasto).monto(new BigDecimal("15.50")).build();
 
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
         when(ventaRepository.findBySesion_SesionIdAndEstado(10, EstadoVenta.Completada)).thenReturn(List.of());
         when(movimientoCajaRepository.findBySesion_SesionIdOrderByFechaDesc(10))
@@ -173,7 +173,7 @@ class SesionCajaServiceImplTest {
 
     @Test
     void registrarMovimiento_retiroMayorAlEfectivoDisponible_esRechazado() {
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
         when(ventaRepository.findBySesion_SesionIdAndEstado(10, EstadoVenta.Completada)).thenReturn(List.of());
 
         com.libreria.libreria.dto.MovimientoCajaDTO dto = com.libreria.libreria.dto.MovimientoCajaDTO.builder()
@@ -189,7 +189,7 @@ class SesionCajaServiceImplTest {
 
     @Test
     void registrarMovimiento_enCajaDeOtroUsuario_esRechazado() {
-        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+        when(sesionCajaRepository.findByIdForUpdate(10)).thenReturn(Optional.of(sesionAbierta));
 
         com.libreria.libreria.dto.MovimientoCajaDTO dto = com.libreria.libreria.dto.MovimientoCajaDTO.builder()
                 .tipo(com.libreria.libreria.model.enums.TipoMovimientoCaja.Gasto)

@@ -3,10 +3,12 @@ import {
     Search, Filter, Eye, XCircle, Loader2, ChevronDown,
     Calendar, CreditCard, User, History, RefreshCcw,
     FileText, ShoppingBag, DollarSign, Tag, CheckCircle2,
-    ArrowRight, Download
+    ArrowRight, Download,
+    Printer,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { filtrarVentas, obtenerVentas, descargarComprobante } from '../services/ventaService';
+import { imprimirTicket } from '../utils/ticket';
 import type { VentaDTO, FiltrosVenta, MetodoPago, EstadoVenta } from '../types';
 import { SaleDetailModal } from '../components/Sales/SaleDetailModal';
 import { VoidSaleModal } from '../components/Sales/VoidSaleModal';
@@ -361,7 +363,7 @@ export const SalesHistoryPage = () => {
                                                                 try {
                                                                     await descargarComprobante(venta.ventaId);
                                                                     toast.success('Comprobante descargado');
-                                                                } catch (e) {
+                                                                } catch {
                                                                     toast.error('Error al descargar el comprobante');
                                                                 }
                                                             }
@@ -369,6 +371,20 @@ export const SalesHistoryPage = () => {
                                                         className="p-2.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-xl transition-all active:scale-95 border border-emerald-500/20"
                                                     >
                                                         <FileText size={18} strokeWidth={2.5} />
+                                                    </button>
+                                                </WarmTooltip>
+                                                <WarmTooltip label="Imprimir ticket">
+                                                    <button
+                                                        onClick={() => {
+                                                            try {
+                                                                imprimirTicket(venta);
+                                                            } catch {
+                                                                toast.error('No se pudo imprimir el ticket');
+                                                            }
+                                                        }}
+                                                        className="p-2.5 bg-white/5 text-gray-300 hover:bg-gray-700 hover:text-white rounded-xl transition-all active:scale-95 border border-white/10"
+                                                    >
+                                                        <Printer size={18} strokeWidth={2.5} />
                                                     </button>
                                                 </WarmTooltip>
                                                 <WarmTooltip label="Ver detalle">

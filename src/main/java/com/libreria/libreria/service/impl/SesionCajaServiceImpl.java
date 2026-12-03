@@ -86,7 +86,7 @@ public class SesionCajaServiceImpl implements SesionCajaService {
         @Override
         @Transactional
         public SesionCajaDTO cerrarSesion(Integer sesionId, CierreCajaDTO dto, boolean esAdmin) {
-                SesionCaja sesion = sesionCajaRepository.findById(sesionId)
+                SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(sesionId)
                                 .orElseThrow(() -> new RuntimeException("Sesión no encontrada con ID: " + sesionId));
 
                 if (sesion.getEstado() == EstadoSesion.Cerrada) {
@@ -127,7 +127,7 @@ public class SesionCajaServiceImpl implements SesionCajaService {
         @Transactional
         public MovimientoCajaDTO registrarMovimiento(Integer sesionId, MovimientoCajaDTO dto, Integer usuarioId,
                         boolean esAdmin) {
-                SesionCaja sesion = sesionCajaRepository.findById(sesionId)
+                SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(sesionId)
                                 .orElseThrow(() -> new RuntimeException("Sesión no encontrada con ID: " + sesionId));
 
                 if (sesion.getEstado() != EstadoSesion.Abierta) {
