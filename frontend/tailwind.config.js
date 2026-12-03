@@ -9,33 +9,33 @@ export default {
             colors: {
                 brand: {
                     primary: {
-                        50: '#f0f9ff',
-                        100: '#e0f2fe',
-                        200: '#bae6fd',
-                        300: '#7dd3fc',
-                        400: '#38bdf8',
-                        500: '#0ea5e9', // Cyan/Sky Blue from logo
-                        600: '#0284c7',
-                        700: '#0369a1',
-                        800: '#075985',
-                        900: '#0c4a6e',
+                        50: '#edf6fc',
+                        100: '#d6eaf9',
+                        200: '#b0d6f4',
+                        300: '#7cb9ec',
+                        400: '#2b8ce6',
+                        500: '#0084c9', // Azul Cerúleo del logotipo
+                        600: '#0d56b8', // Azul Cobalto del logotipo
+                        700: '#0a4394',
+                        800: '#0b3778',
+                        900: '#0c2b5c',
                     },
                     secondary: {
-                        50: '#f0f3ff',
-                        100: '#e0e7ff',
-                        200: '#c7d2fe',
-                        300: '#a5b4fc',
-                        400: '#818cf8',
-                        500: '#6366f1',
-                        600: '#4f46e5',
-                        700: '#4338ca',
-                        800: '#3730a3',
-                        900: '#312e81',
+                        50: '#ecfeff',
+                        100: '#cffafe',
+                        200: '#a5f3fc',
+                        300: '#67e8f9',
+                        400: '#22c3d6', // Turquesa luminoso del logotipo
+                        500: '#1ab6c9',
+                        600: '#0e9eb8',
+                        700: '#0e7490',
+                        800: '#155e75',
+                        900: '#164e63',
                     },
                     accent: {
-                        yellow: '#fbbf24',
-                        green: '#10b981',
-                        blue: '#3b82f6',
+                        yellow: '#d97706',
+                        green: '#059669',
+                        blue: '#0d56b8',
                     }
                 }
             },
