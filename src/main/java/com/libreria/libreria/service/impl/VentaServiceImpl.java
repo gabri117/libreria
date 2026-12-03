@@ -170,8 +170,10 @@ public class VentaServiceImpl implements VentaService {
 
         @Override
         @Transactional(readOnly = true)
-        public List<VentaDTO> listarVentas() {
-                List<Venta> ventas = ventaRepository.findAllByOrderByFechaVentaDesc();
+        public List<VentaDTO> listarVentas(Integer usuarioId) {
+                List<Venta> ventas = usuarioId == null
+                                ? ventaRepository.findAllByOrderByFechaVentaDesc()
+                                : ventaRepository.findByUsuario_UsuarioIdOrderByFechaVentaDesc(usuarioId);
                 return ventas.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 
@@ -186,9 +188,9 @@ public class VentaServiceImpl implements VentaService {
         @Override
         @Transactional(readOnly = true)
         public List<VentaDTO> filtrarVentas(LocalDateTime fechaInicio, LocalDateTime fechaFin,
-                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado) {
+                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado, Integer usuarioId) {
                 List<Venta> ventas = ventaRepository.filtrarVentas(fechaInicio, fechaFin, clienteId, metodoPago,
-                                estado);
+                                estado, usuarioId);
                 return ventas.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 

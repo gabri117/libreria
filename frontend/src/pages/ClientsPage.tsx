@@ -2,12 +2,15 @@ import { useState, useEffect } from 'react';
 import { Plus, Search, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '../utils/apiError';
+import { useAuth } from '../context/AuthContext';
 import { ClientTable } from '../components/ClientTable';
 import ClientModal from '../components/ClientModal';
 import { obtenerClientes, crearCliente, actualizarCliente, eliminarCliente } from '../services/clienteService';
 import type { Cliente, ClienteFormData } from '../types';
 
 export default function ClientsPage() {
+    const { user } = useAuth();
+    const esAdmin = user?.rol === 'Administrador';
     const [clientes, setClientes] = useState<Cliente[]>([]);
     const [filteredClientes, setFilteredClientes] = useState<Cliente[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -134,7 +137,7 @@ export default function ClientsPage() {
                             <ClientTable
                                 clientes={filteredClientes}
                                 onEdit={(c) => { setSelectedCliente(c); setIsModalOpen(true); }}
-                                onDelete={handleEliminar}
+                                onDelete={esAdmin ? handleEliminar : undefined}
                             />
                         </div>
                     )}

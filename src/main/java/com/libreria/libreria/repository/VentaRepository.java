@@ -21,6 +21,8 @@ public interface VentaRepository extends JpaRepository<Venta, Integer> {
 
         List<Venta> findAllByOrderByFechaVentaDesc();
 
+        List<Venta> findByUsuario_UsuarioIdOrderByFechaVentaDesc(Integer usuarioId);
+
         // Filter by date range
         List<Venta> findByFechaVentaBetween(LocalDateTime fechaInicio, LocalDateTime fechaFin);
 
@@ -39,14 +41,16 @@ public interface VentaRepository extends JpaRepository<Venta, Integer> {
                         "(:fechaFin IS NULL OR v.fechaVenta <= :fechaFin) AND " +
                         "(:clienteId IS NULL OR v.cliente.clienteId = :clienteId) AND " +
                         "(:metodoPago IS NULL OR v.metodoPago = :metodoPago) AND " +
-                        "(:estado IS NULL OR v.estado = :estado) " +
+                        "(:estado IS NULL OR v.estado = :estado) AND " +
+                        "(:usuarioId IS NULL OR v.usuario.usuarioId = :usuarioId) " +
                         "ORDER BY v.fechaVenta DESC")
         List<Venta> filtrarVentas(
                         @Param("fechaInicio") LocalDateTime fechaInicio,
                         @Param("fechaFin") LocalDateTime fechaFin,
                         @Param("clienteId") Integer clienteId,
                         @Param("metodoPago") MetodoPago metodoPago,
-                        @Param("estado") EstadoVenta estado);
+                        @Param("estado") EstadoVenta estado,
+                        @Param("usuarioId") Integer usuarioId);
 
         // Statistics queries
         @Query("SELECT COALESCE(SUM(v.montoTotal), 0) FROM Venta v WHERE " +

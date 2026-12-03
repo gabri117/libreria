@@ -130,6 +130,16 @@ class VentaServiceImplTest {
     }
 
     @Test
+    void listarVentas_conUsuario_soloConsultaLasDelCajero() {
+        when(ventaRepository.findByUsuario_UsuarioIdOrderByFechaVentaDesc(1)).thenReturn(List.of());
+
+        ventaService.listarVentas(1);
+
+        verify(ventaRepository).findByUsuario_UsuarioIdOrderByFechaVentaDesc(1);
+        verify(ventaRepository, never()).findAllByOrderByFechaVentaDesc();
+    }
+
+    @Test
     void crearVenta_enCajaDeOtroUsuario_esRechazada() {
         Usuario otroVendedor = Usuario.builder()
                 .usuarioId(2)
