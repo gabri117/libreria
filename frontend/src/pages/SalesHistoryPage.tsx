@@ -13,6 +13,7 @@ import { VoidSaleModal } from '../components/Sales/VoidSaleModal';
 import { useAuth } from '../context/AuthContext';
 import { exportToCsv } from '../utils/csvExport';
 import { toLocalDateKey } from '../utils/dateUtils';
+import { WarmTooltip } from '../components/ui/WarmTooltip';
 
 export const SalesHistoryPage = () => {
     const [ventas, setVentas] = useState<VentaDTO[]>([]);
@@ -353,37 +354,40 @@ export const SalesHistoryPage = () => {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex gap-2 justify-end">
-                                                <button
-                                                    onClick={async () => {
-                                                        if (venta.ventaId) {
-                                                            try {
-                                                                await descargarFactura(venta.ventaId);
-                                                                toast.success('Factura descargada');
-                                                            } catch (e) {
-                                                                toast.error('Error al descargar factura');
-                                                            }
-                                                        }
-                                                    }}
-                                                    className="p-2.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-xl transition-all active:scale-95 border border-emerald-500/20"
-                                                    title="Descargar Factura PDF"
-                                                >
-                                                    <FileText size={18} strokeWidth={2.5} />
-                                                </button>
-                                                <button
-                                                    onClick={() => setSelectedSale(venta)}
-                                                    className="p-2.5 bg-brand-primary-500/10 text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white rounded-xl transition-all active:scale-95 border border-brand-primary-500/20"
-                                                    title="Ver detalles detallados"
-                                                >
-                                                    <Eye size={18} strokeWidth={2.5} />
-                                                </button>
-                                                {isAdmin && venta.estado === 'Completada' && (
+                                                <WarmTooltip label="Descargar Factura PDF">
                                                     <button
-                                                        onClick={() => setSaleToVoid(venta)}
-                                                        className="p-2.5 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-xl transition-all active:scale-95 border border-red-500/20"
-                                                        title="Anular venta del sistema"
+                                                        onClick={async () => {
+                                                            if (venta.ventaId) {
+                                                                try {
+                                                                    await descargarFactura(venta.ventaId);
+                                                                    toast.success('Factura descargada');
+                                                                } catch (e) {
+                                                                    toast.error('Error al descargar factura');
+                                                                }
+                                                            }
+                                                        }}
+                                                        className="p-2.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-xl transition-all active:scale-95 border border-emerald-500/20"
                                                     >
-                                                        <XCircle size={18} strokeWidth={2.5} />
+                                                        <FileText size={18} strokeWidth={2.5} />
                                                     </button>
+                                                </WarmTooltip>
+                                                <WarmTooltip label="Ver detalle">
+                                                    <button
+                                                        onClick={() => setSelectedSale(venta)}
+                                                        className="p-2.5 bg-brand-primary-500/10 text-brand-primary-400 hover:bg-brand-primary-600 hover:text-white rounded-xl transition-all active:scale-95 border border-brand-primary-500/20"
+                                                    >
+                                                        <Eye size={18} strokeWidth={2.5} />
+                                                    </button>
+                                                </WarmTooltip>
+                                                {isAdmin && venta.estado === 'Completada' && (
+                                                    <WarmTooltip label="Anular venta">
+                                                        <button
+                                                            onClick={() => setSaleToVoid(venta)}
+                                                            className="p-2.5 bg-red-500/10 text-red-400 hover:bg-red-600 hover:text-white rounded-xl transition-all active:scale-95 border border-red-500/20"
+                                                        >
+                                                            <XCircle size={18} strokeWidth={2.5} />
+                                                        </button>
+                                                    </WarmTooltip>
                                                 )}
                                             </div>
                                         </td>

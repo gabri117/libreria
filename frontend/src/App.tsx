@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast';
 import { SessionProvider } from './context/SessionContext';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { POSPage } from './pages/POSPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SalesHistoryPage } from './pages/SalesHistoryPage';
@@ -21,19 +22,21 @@ import Layout from './components/Layout';
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <SessionProvider>
-          <CartProvider>
-            {/* Configuración global de notificaciones */}
-            <Toaster
-              position="bottom-right"
-              toastOptions={{
-                style: {
-                  background: '#1f2937',
-                  color: '#fff',
-                  borderRadius: '0.75rem',
-                },
+    <ThemeProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <SessionProvider>
+            <CartProvider>
+              {/* Configuración global de notificaciones */}
+              <Toaster
+                position="bottom-right"
+                toastOptions={{
+                  style: {
+                    background: '#0b1526',
+                    color: '#f8fafc',
+                    border: '1px solid #1e2d4a',
+                    borderRadius: '0.75rem',
+                  },
                 success: {
                   duration: 3000,
                   iconTheme: {
@@ -104,7 +107,8 @@ function App() {
           </CartProvider>
         </SessionProvider>
       </AuthProvider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

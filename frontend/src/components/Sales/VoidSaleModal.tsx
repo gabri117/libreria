@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import { anularVenta } from '../../services/ventaService';
 import type { VentaDTO } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { HoldButton } from '../ui/HoldButton';
 
 interface VoidSaleModalProps {
     venta: VentaDTO;
@@ -16,9 +17,7 @@ export const VoidSaleModal = ({ venta, onClose, onSuccess }: VoidSaleModalProps)
     const [loading, setLoading] = useState(false);
     const { user } = useAuth();
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
+    const ejecutarAnulacion = async () => {
         if (!motivo.trim()) {
             toast.error('Debes ingresar un motivo de anulación');
             return;
@@ -43,6 +42,11 @@ export const VoidSaleModal = ({ venta, onClose, onSuccess }: VoidSaleModalProps)
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await ejecutarAnulacion();
     };
 
     return (
@@ -121,13 +125,16 @@ export const VoidSaleModal = ({ venta, onClose, onSuccess }: VoidSaleModalProps)
                         >
                             Cancelar
                         </button>
-                        <button
-                            type="submit"
-                            className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={loading}
-                        >
-                            {loading ? 'Anulando...' : 'Anular Venta'}
-                        </button>
+                        <HoldButton
+                            onConfirm={ejecutarAnulacion}
+                            disabled={loading || !motivo.trim()}
+                            loading={loading}
+                            label="Mantén para Anular"
+                            holdingLabel="Anulando..."
+                            loadingLabel="Anulando..."
+                            variant="danger"
+                            className="px-6 py-2.5 rounded-lg font-bold text-sm"
+                        />
                     </div>
                 </form>
             </div>

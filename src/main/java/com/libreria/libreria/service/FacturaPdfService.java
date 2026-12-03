@@ -37,8 +37,8 @@ public class FacturaPdfService {
             PdfWriter.getInstance(document, out);
             document.open();
 
-            Color brandColor = new Color(14, 165, 233);
-            Color lightGray = new Color(241, 245, 249);
+            Color brandColor = new Color(13, 86, 184); // #0d56b8 Azul Cobalto del logotipo
+            Color lightGray = new Color(244, 247, 251); // #f4f7fb
 
             Font fontTitle = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, brandColor);
             Font fontSubTitle = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, Color.DARK_GRAY);

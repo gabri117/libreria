@@ -5,6 +5,7 @@ import { obtenerHistorialSesiones } from '../services/sesionService';
 import type { SesionCaja, EstadoSesion } from '../types';
 import { exportToCsv } from '../utils/csvExport';
 import { toLocalDateKey } from '../utils/dateUtils';
+import { RubberSegment } from '../components/ui/RubberSegment';
 
 type FiltroEstado = 'Todas' | EstadoSesion;
 
@@ -153,19 +154,17 @@ export const CashHistoryPage = () => {
             </div>
 
             {/* Filtros */}
-            <div className="flex items-center gap-2 mb-6">
-                {(['Todas', 'Abierta', 'Cerrada'] as FiltroEstado[]).map(estado => (
-                    <button
-                        key={estado}
-                        onClick={() => setFiltroEstado(estado)}
-                        className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-all ${filtroEstado === estado
-                            ? 'bg-brand-primary-500 text-white border-brand-primary-400/50'
-                            : 'bg-white/5 text-gray-400 border-white/10 hover:text-white'
-                            }`}
-                    >
-                        {estado}
-                    </button>
-                ))}
+            <div className="mb-6 max-w-sm">
+                <RubberSegment<FiltroEstado>
+                    options={[
+                        { value: 'Todas', label: 'Todas' },
+                        { value: 'Abierta', label: 'Abierta' },
+                        { value: 'Cerrada', label: 'Cerrada' },
+                    ]}
+                    value={filtroEstado}
+                    onChange={setFiltroEstado}
+                    size="sm"
+                />
             </div>
 
             {/* Tabla */}

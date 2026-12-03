@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, Package, LogOut, BookOpen, Users, TrendingUp, Shield, Receipt, Wallet, Truck, SlidersHorizontal, ClipboardList } from 'lucide-react';
+import { ShoppingCart, Package, LogOut, BookOpen, Users, TrendingUp, Shield, Receipt, Wallet, Truck, SlidersHorizontal, ClipboardList, Sun, Moon } from 'lucide-react';
 import { useSession } from '../context/SessionContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { StatusBadge } from './CashControl/StatusBadge';
 import { ClosingModal } from './CashControl/ClosingModal';
+import { SquishSwitch } from './ui/SquishSwitch';
+import { WarmTooltip } from './ui/WarmTooltip';
 
 export default function Navbar() {
     const location = useLocation();
     const { sesionActiva, cerrarSesion, verificarSesion } = useSession();
     const { user, logout } = useAuth();
+    const { resolvedTheme, toggleTheme } = useTheme();
     const [isClosingModalOpen, setIsClosingModalOpen] = useState(false);
 
     const isActive = (path: string) => location.pathname === path;
@@ -28,7 +32,10 @@ export default function Navbar() {
     const isAdmin = user?.rol === 'Administrador';
 
     return (
-        <header className="bg-gray-900 border-b border-gray-800 text-white shadow-lg z-50 sticky top-0">
+        <header
+            className="bg-[#0b1526] border-b border-[#1e2d4a] text-white shadow-md z-50 sticky top-0"
+            style={{ colorScheme: 'dark' }}
+        >
             <div className="max-w-full mx-auto px-2 sm:px-4 lg:px-6">
                 <div className="flex items-center justify-between h-16">
                     {/* Logo / Brand */}
@@ -176,8 +183,22 @@ export default function Navbar() {
                         )}
                     </nav>
 
-                    {/* Right Side: Logout and Session Badge */}
+                    {/* Right Side: Theme toggle, Logout and Session Badge */}
                     <div className="flex items-center gap-2 xl:gap-4 shrink-0">
+                        <WarmTooltip
+                            label={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                            position="bottom"
+                        >
+                            <SquishSwitch
+                                checked={resolvedTheme === 'dark'}
+                                onChange={toggleTheme}
+                                ariaLabel={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                                checkedIcon={<Moon className="h-3.5 w-3.5 text-brand-primary-700" />}
+                                uncheckedIcon={<Sun className="h-3.5 w-3.5 text-amber-500" />}
+                                activeClassName="bg-brand-primary-600"
+                            />
+                        </WarmTooltip>
+
                         <button
                             onClick={handleLogoutClick}
                             className={`

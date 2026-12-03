@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Loader2, Banknote, Layers, FileText, Tag } from 'lucide-react';
+import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Banknote, Layers, FileText, Tag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { redondear } from '../utils/money';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -8,15 +8,17 @@ import { crearVenta, descargarFactura } from '../services/ventaService';
 import { toast } from 'react-hot-toast';
 import { useSession } from '../context/SessionContext';
 import type { VentaDTO, DetalleVentaDTO, MetodoPago } from '../types';
+import { RubberSegment } from './ui/RubberSegment';
+import { StatusMark, type StatusMarkState } from './ui/StatusMark';
 
 interface CartSidebarProps {
     onSaleCompleted?: () => void;
 }
 
-const METODOS_PAGO: { value: MetodoPago; label: string; icon: typeof Banknote }[] = [
-    { value: 'Efectivo', label: 'Efectivo', icon: Banknote },
-    { value: 'Tarjeta', label: 'Tarjeta', icon: CreditCard },
-    { value: 'Mixto', label: 'Mixto', icon: Layers },
+const METODOS_PAGO = [
+    { value: 'Efectivo' as MetodoPago, label: 'Efectivo', icon: <Banknote size={14} /> },
+    { value: 'Tarjeta' as MetodoPago, label: 'Tarjeta', icon: <CreditCard size={14} /> },
+    { value: 'Mixto' as MetodoPago, label: 'Mixto', icon: <Layers size={14} /> },
 ];
 
 export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
@@ -33,6 +35,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
     } = useCart();
     const { sesionActiva } = useSession();
     const [loading, setLoading] = useState(false);
+    const [saleStatus, setSaleStatus] = useState<StatusMarkState>('idle');
     const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo');
     const [efectivoRecibido, setEfectivoRecibido] = useState<string>('');
     const [efectivoMixto, setEfectivoMixto] = useState<string>('');
@@ -70,6 +73,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
         }
 
         setLoading(true);
+        setSaleStatus('loading');
         try {
             const detalles: DetalleVentaDTO[] = items.map(item => ({
                 productoId: item.productoId,
@@ -88,6 +92,8 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
             };
 
             const nuevaVenta = await crearVenta(ventaPayload);
+            setSaleStatus('success');
+            window.setTimeout(() => setSaleStatus('idle'), 1200);
             limpiarCarrito();
             setEfectivoRecibido('');
             setEfectivoMixto('');
@@ -148,6 +154,8 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
         } catch (error) {
             console.error(error);
+            setSaleStatus('error');
+            window.setTimeout(() => setSaleStatus('idle'), 1500);
             toast.error(getApiErrorMessage(error, 'Error al procesar la venta'));
         } finally {
             setLoading(false);
@@ -293,28 +301,15 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
             {/* Footer / Totals */}
             <div className="p-6 glass-panel border-t border-white/10 mt-auto bg-slate-900/40 relative space-y-5">
-                {/* Selector de Método de Pago */}
+                {/* Selector de Método de Pago (RubberSegment) */}
                 <div>
                     <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Método de Pago</p>
-                    <div className="grid grid-cols-3 gap-2">
-                        {METODOS_PAGO.map(({ value, label, icon: Icon }) => {
-                            const active = metodoPago === value;
-                            return (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    onClick={() => setMetodoPago(value)}
-                                    className={`py-2.5 px-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 border transition-all ${active
-                                        ? 'bg-brand-primary-500/20 text-brand-primary-300 border-brand-primary-500/50 shadow-lg shadow-brand-primary-500/10'
-                                        : 'bg-white/5 text-gray-400 border-white/5 hover:bg-white/10 hover:text-white'
-                                        }`}
-                                >
-                                    <Icon size={14} />
-                                    {label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <RubberSegment
+                        options={METODOS_PAGO}
+                        value={metodoPago}
+                        onChange={setMetodoPago}
+                        size="sm"
+                    />
                 </div>
 
                 {/* Desglose de pago Mixto */}
@@ -398,12 +393,12 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                         w-full py-4 bg-gradient-to-r from-brand-primary-600 to-brand-primary-500 text-white rounded-2xl font-black 
                         shadow-2xl shadow-brand-primary-600/20 uppercase tracking-[0.15em] text-xs
                         hover:from-brand-primary-500 hover:to-brand-primary-400
-                        active:scale-[0.98] transition-all duration-500 flex items-center justify-center gap-3
+                        active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-3
                         disabled:from-white/5 disabled:to-white/5 disabled:text-gray-600 disabled:shadow-none disabled:cursor-not-allowed
                      border border-brand-primary-400/20"
                 >
-                    {loading ? <Loader2 className="animate-spin" size={20} strokeWidth={3} /> : <CreditCard size={20} strokeWidth={2.5} />}
-                    {loading ? 'Procesando Venta...' : 'Ejecutar Venta'}
+                    <StatusMark state={saleStatus} size={20} />
+                    {loading ? 'Procesando Venta...' : saleStatus === 'success' ? '¡Venta Completada!' : 'Ejecutar Venta'}
                 </button>
             </div>
             {/* Corner Decorative Element */}
