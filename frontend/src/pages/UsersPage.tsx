@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Users, Plus, Shield, UserCircle, Key, UserCheck, ShieldCheck, Mail, Search, Loader2, Pencil, Power } from 'lucide-react';
+import { Users, Plus, Shield, UserCircle, Key, UserCheck, ShieldCheck, Mail, Search, Loader2, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { obtenerUsuarios, crearUsuario, actualizarUsuario, cambiarEstadoUsuario, ROLES } from '../services/userService';
 import { useAuth } from '../context/AuthContext';
+import { SquishSwitch } from '../components/ui/SquishSwitch';
+import { WarmTooltip } from '../components/ui/WarmTooltip';
 
 export default function UsersPage() {
     const { user: currentUser } = useAuth();
@@ -187,7 +189,25 @@ export default function UsersPage() {
                                             <span className="text-sm font-black text-slate-200 uppercase tracking-tight">{user.rolNombre}</span>
                                         </div>
 
-                                        <div className="pt-2 flex items-center justify-end gap-2">
+                                        <div className="pt-2 flex items-center justify-between gap-2">
+                                            {currentUser?.usuarioId !== user.usuarioId ? (
+                                                <WarmTooltip label={user.activo ? 'Desactivar acceso' : 'Activar acceso'}>
+                                                    <div className="flex items-center gap-2">
+                                                        <SquishSwitch
+                                                            checked={!!user.activo}
+                                                            onChange={() => handleToggleActivo(user)}
+                                                            ariaLabel={`Cambiar estado de ${user.nombreCompleto}`}
+                                                            activeClassName="bg-emerald-600"
+                                                        />
+                                                        <span className="text-[11px] font-bold text-gray-400">
+                                                            {user.activo ? 'Activo' : 'Inactivo'}
+                                                        </span>
+                                                    </div>
+                                                </WarmTooltip>
+                                            ) : (
+                                                <span className="text-[10px] font-bold text-gray-500 uppercase">Tu cuenta</span>
+                                            )}
+
                                             <button
                                                 type="button"
                                                 onClick={() => openEditModal(user)}
@@ -196,19 +216,6 @@ export default function UsersPage() {
                                                 <Pencil size={14} />
                                                 Editar
                                             </button>
-                                            {currentUser?.usuarioId !== user.usuarioId && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleToggleActivo(user)}
-                                                    className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all ${user.activo
-                                                        ? 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border-red-500/20'
-                                                        : 'bg-green-500/10 hover:bg-green-500/20 text-green-400 border-green-500/20'
-                                                        }`}
-                                                >
-                                                    <Power size={14} />
-                                                    {user.activo ? 'Desactivar' : 'Activar'}
-                                                </button>
-                                            )}
                                         </div>
                                     </div>
                                 </div>

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { obtenerAjustesInventario, registrarAjusteInventario } from '../services/ajusteInventarioService';
 import { obtenerProductos } from '../services/productoService';
 import type { AjusteInventarioDTO, Producto } from '../types';
+import { RubberSegment } from '../components/ui/RubberSegment';
 
 const MOTIVOS_RAPIDOS = [
     'Producto dañado',
@@ -211,30 +212,14 @@ export const InventoryAdjustmentsPage = () => {
                                 </select>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setTipo('salida')}
-                                    className={`py-3 rounded-xl font-black text-xs uppercase border flex items-center justify-center gap-2 transition-all ${tipo === 'salida'
-                                        ? 'bg-red-500/20 text-red-400 border-red-500/50'
-                                        : 'bg-white/5 text-gray-400 border-white/10'
-                                        }`}
-                                >
-                                    <ArrowDownCircle size={16} />
-                                    Salida / Merma (-)
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setTipo('entrada')}
-                                    className={`py-3 rounded-xl font-black text-xs uppercase border flex items-center justify-center gap-2 transition-all ${tipo === 'entrada'
-                                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50'
-                                        : 'bg-white/5 text-gray-400 border-white/10'
-                                        }`}
-                                >
-                                    <ArrowUpCircle size={16} />
-                                    Entrada / Conteo (+)
-                                </button>
-                            </div>
+                            <RubberSegment<'salida' | 'entrada'>
+                                options={[
+                                    { value: 'salida', label: 'Salida / Merma (-)', icon: <ArrowDownCircle size={15} /> },
+                                    { value: 'entrada', label: 'Entrada / Conteo (+)', icon: <ArrowUpCircle size={15} /> },
+                                ]}
+                                value={tipo}
+                                onChange={setTipo}
+                            />
 
                             <div className="grid grid-cols-2 gap-4 items-center">
                                 <div>

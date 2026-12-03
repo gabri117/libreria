@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { StatusBadge } from './CashControl/StatusBadge';
 import { ClosingModal } from './CashControl/ClosingModal';
+import { SquishSwitch } from './ui/SquishSwitch';
+import { WarmTooltip } from './ui/WarmTooltip';
 
 export default function Navbar() {
     const location = useLocation();
@@ -183,15 +185,19 @@ export default function Navbar() {
 
                     {/* Right Side: Theme toggle, Logout and Session Badge */}
                     <div className="flex items-center gap-2 xl:gap-4 shrink-0">
-                        <button
-                            type="button"
-                            onClick={toggleTheme}
-                            className="p-2 rounded-lg text-slate-300 hover:text-brand-secondary-400 hover:bg-white/10 transition-colors"
-                            aria-label={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                            title={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                        <WarmTooltip
+                            label={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                            position="bottom"
                         >
-                            {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                        </button>
+                            <SquishSwitch
+                                checked={resolvedTheme === 'dark'}
+                                onChange={toggleTheme}
+                                ariaLabel={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                                checkedIcon={<Moon className="h-3.5 w-3.5 text-brand-primary-700" />}
+                                uncheckedIcon={<Sun className="h-3.5 w-3.5 text-amber-500" />}
+                                activeClassName="bg-brand-primary-600"
+                            />
+                        </WarmTooltip>
 
                         <button
                             onClick={handleLogoutClick}
