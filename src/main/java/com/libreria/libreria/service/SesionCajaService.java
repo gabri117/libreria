@@ -10,7 +10,7 @@ public interface SesionCajaService {
 
     SesionCajaDTO abrirSesion(AperturaCajaDTO dto);
 
-    SesionCajaDTO cerrarSesion(Integer sesionId, CierreCajaDTO dto);
+    SesionCajaDTO cerrarSesion(Integer sesionId, CierreCajaDTO dto, boolean esAdmin);
 
     List<SesionCajaDTO> listarHistorialSesiones(Integer usuarioId, boolean esAdmin);
 }

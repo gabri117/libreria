@@ -73,13 +73,14 @@ export type MetodoPago = 'Efectivo' | 'Tarjeta' | 'Mixto';
 
 export interface VentaDTO {
     ventaId?: number; // Optional because not needed for creation
-    clienteId: number;
+    clienteId?: number; // Vacío = Consumidor Final (C/F), lo resuelve el backend
     clienteNombre?: string;
     usuarioId: number;
     usuarioNombre?: string;
     sesionId: number;
     fechaVenta?: string;
     montoTotal?: number;
+    montoEfectivo?: number; // Parte pagada en efectivo (requerido en pago Mixto)
     metodoPago: MetodoPago;
     estado?: EstadoVenta;
     motivoAnulacion?: string;
@@ -132,12 +133,12 @@ export interface VentasPorMetodoDTO {
 }
 
 export interface AperturaCajaDTO {
-    usuarioId: number; // For now hardcoded or from auth context later
+    usuarioId?: number; // El backend usa el usuario del token
     montoInicial: number;
 }
 
 export interface CierreCajaDTO {
-    usuarioId: number;
+    usuarioId?: number; // El backend usa el usuario del token
     montoFinalContado: number;
 }
 

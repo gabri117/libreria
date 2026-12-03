@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { DollarSign, ShoppingBag, TrendingUp, Calendar, ArrowRight, Award, CreditCard } from 'lucide-react';
 import {
     obtenerVentas,
@@ -20,6 +21,9 @@ export const DashboardPage = () => {
     const [ventasPorMetodo, setVentasPorMetodo] = useState<VentasPorMetodoDTO[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const navigate = useNavigate();
+    const { user } = useAuth();
+    // El cajero ve solo sus propias ventas; la analítica global es del administrador.
+    const esAdmin = user?.rol === 'Administrador';
 
     useEffect(() => {
         cargarDatos();
@@ -34,8 +38,12 @@ export const DashboardPage = () => {
 
             const [ventasData, topData, metodoData] = await Promise.all([
                 obtenerVentas(),
-                obtenerProductosMasVendidos(toLocalIsoDateTime(inicio30Dias), toLocalIsoDateTime(fin), 5).catch(() => []),
-                obtenerVentasPorMetodo(toLocalIsoDateTime(inicio30Dias), toLocalIsoDateTime(fin)).catch(() => [])
+                esAdmin
+                    ? obtenerProductosMasVendidos(toLocalIsoDateTime(inicio30Dias), toLocalIsoDateTime(fin), 5).catch(() => [])
+                    : Promise.resolve([] as ProductoMasVendidoDTO[]),
+                esAdmin
+                    ? obtenerVentasPorMetodo(toLocalIsoDateTime(inicio30Dias), toLocalIsoDateTime(fin)).catch(() => [])
+                    : Promise.resolve([] as VentasPorMetodoDTO[])
             ]);
 
             setVentas(ventasData);
@@ -89,10 +97,10 @@ export const DashboardPage = () => {
             <header className="mb-10">
                 <div className="flex items-center gap-3 mb-1">
                     <span className="h-1 w-8 bg-brand-primary-500 rounded-full"></span>
-                    <h1 className="text-3xl font-black text-white tracking-tight">Dashboard</h1>
+                    <h1 className="text-3xl font-black text-white tracking-tight">{esAdmin ? 'Dashboard' : 'Mis Ventas'}</h1>
                 </div>
                 <p className="text-gray-400 text-sm font-medium">
-                    Resumen de actividad del negocio • {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {esAdmin ? 'Resumen de actividad del negocio' : 'Resumen de tus ventas'} • {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
             </header>
 
@@ -213,7 +221,8 @@ export const DashboardPage = () => {
                 </div>
             </div>
 
-            {/* Analítica de últimos 30 días (Backend endpoints) */}
+            {/* Analítica de últimos 30 días (solo administrador) */}
+            {esAdmin && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div className="glass-panel p-8 rounded-3xl">
                     <h3 className="text-lg font-black text-white flex items-center gap-3 mb-6">
@@ -284,6 +293,7 @@ export const DashboardPage = () => {
                     )}
                 </div>
             </div>
+            )}
         </div>
     );
 };

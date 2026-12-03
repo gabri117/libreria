@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Save, Calculator, AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import type { SesionCaja } from '../../types';
+import { redondear } from '../../utils/money';
 import { HoldButton } from '../ui/HoldButton';
 
 interface ClosingModalProps {
@@ -23,6 +24,8 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
         setIsSubmitting(true);
         try {
             await onCloseSesion(valor);
+        } catch {
+            // El SessionContext ya mostró el mensaje de error; el modal permanece abierto.
         } finally {
             setIsSubmitting(false);
         }
@@ -35,7 +38,7 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
 
     const esperado = sesion?.montoFinalEsperado || 0;
     const contado = parseFloat(monto) || 0;
-    const diferencia = contado - esperado;
+    const diferencia = redondear(contado - esperado);
 
     const handleAutoFill = () => {
         setMonto(esperado.toString());

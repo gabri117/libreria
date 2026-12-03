@@ -62,9 +62,23 @@ function App() {
                 <Route path="/ventas" element={<SalesHistoryPage />} />
                 <Route path="/caja" element={<CashHistoryPage />} />
                 <Route path="/pos" element={<POSPage />} />
-                <Route path="/inventario" element={<InventoryPage />} />
+                <Route
+                  path="/inventario"
+                  element={
+                    <ProtectedRoute requiredRole="Administrador">
+                      <InventoryPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/clientes" element={<ClientsPage />} />
-                <Route path="/catalogos" element={<CatalogsPage />} />
+                <Route
+                  path="/catalogos"
+                  element={
+                    <ProtectedRoute requiredRole="Administrador">
+                      <CatalogsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 {/* Rutas de Administrador */}
                 <Route
