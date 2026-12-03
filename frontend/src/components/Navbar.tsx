@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, Package, LogOut, BookOpen, Users, TrendingUp, Shield, Receipt, Wallet, Truck, SlidersHorizontal, ClipboardList } from 'lucide-react';
+import { ShoppingCart, Package, LogOut, BookOpen, Users, TrendingUp, Shield, Receipt, Wallet, Truck, SlidersHorizontal, ClipboardList, Sun, Moon } from 'lucide-react';
 import { useSession } from '../context/SessionContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { StatusBadge } from './CashControl/StatusBadge';
 import { ClosingModal } from './CashControl/ClosingModal';
 
@@ -10,6 +11,7 @@ export default function Navbar() {
     const location = useLocation();
     const { sesionActiva, cerrarSesion, verificarSesion } = useSession();
     const { user, logout } = useAuth();
+    const { resolvedTheme, toggleTheme } = useTheme();
     const [isClosingModalOpen, setIsClosingModalOpen] = useState(false);
 
     const isActive = (path: string) => location.pathname === path;
@@ -28,7 +30,10 @@ export default function Navbar() {
     const isAdmin = user?.rol === 'Administrador';
 
     return (
-        <header className="bg-gray-900 border-b border-gray-800 text-white shadow-lg z-50 sticky top-0">
+        <header
+            className="bg-[#0b1526] border-b border-[#1e2d4a] text-white shadow-md z-50 sticky top-0"
+            style={{ colorScheme: 'dark' }}
+        >
             <div className="max-w-full mx-auto px-2 sm:px-4 lg:px-6">
                 <div className="flex items-center justify-between h-16">
                     {/* Logo / Brand */}
@@ -176,8 +181,18 @@ export default function Navbar() {
                         )}
                     </nav>
 
-                    {/* Right Side: Logout and Session Badge */}
+                    {/* Right Side: Theme toggle, Logout and Session Badge */}
                     <div className="flex items-center gap-2 xl:gap-4 shrink-0">
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="p-2 rounded-lg text-slate-300 hover:text-brand-secondary-400 hover:bg-white/10 transition-colors"
+                            aria-label={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                            title={resolvedTheme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                        >
+                            {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                        </button>
+
                         <button
                             onClick={handleLogoutClick}
                             className={`
