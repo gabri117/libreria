@@ -75,6 +75,13 @@ public class VentaServiceImpl implements VentaService {
                         throw new RuntimeException("La sesión de caja no está abierta.");
                 }
 
+                // La venta solo puede registrarse en la caja que abrió el propio vendedor;
+                // el sesionId viene del cliente y no se puede confiar en él.
+                if (!sesion.getUsuarioApertura().getUsuarioId().equals(usuario.getUsuarioId())) {
+                        throw new org.springframework.security.access.AccessDeniedException(
+                                        "La caja indicada no pertenece al usuario que registra la venta.");
+                }
+
                 // 2. Initialize Venta
                 Venta venta = Venta.builder()
                                 .cliente(cliente)

@@ -130,6 +130,32 @@ class VentaServiceImplTest {
     }
 
     @Test
+    void crearVenta_enCajaDeOtroUsuario_esRechazada() {
+        Usuario otroVendedor = Usuario.builder()
+                .usuarioId(2)
+                .nombreCompleto("Otro Vendedor")
+                .username("otro")
+                .rol(Rol.builder().rolId(2).nombre("Vendedor").build())
+                .build();
+        when(clienteRepository.findById(1)).thenReturn(Optional.of(clientePublico));
+        when(usuarioRepository.findById(2)).thenReturn(Optional.of(otroVendedor));
+        when(sesionCajaRepository.findById(10)).thenReturn(Optional.of(sesionAbierta));
+
+        VentaDTO request = VentaDTO.builder()
+                .clienteId(1)
+                .usuarioId(2)
+                .sesionId(10)
+                .metodoPago(MetodoPago.Efectivo)
+                .detalles(List.of(DetalleVentaDTO.builder().productoId(5).cantidad(1).build()))
+                .build();
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> ventaService.crearVenta(request));
+        verify(ventaRepository, never()).save(any());
+        assertEquals(10, producto.getCantidadStock());
+    }
+
+    @Test
     void crearVenta_descuentoMayorQueSubtotal_lanzaIllegalArgumentException() {
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clientePublico));
         when(usuarioRepository.findById(1)).thenReturn(Optional.of(vendedor));
