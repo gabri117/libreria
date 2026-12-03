@@ -17,6 +17,8 @@ public interface VentaRepository extends JpaRepository<Venta, Integer> {
         List<Venta> findBySesion_SesionIdAndEstadoAndMetodoPago(Integer sesionId, EstadoVenta estado,
                         MetodoPago metodoPago);
 
+        List<Venta> findBySesion_SesionIdAndEstado(Integer sesionId, EstadoVenta estado);
+
         List<Venta> findAllByOrderByFechaVentaDesc();
 
         // Filter by date range

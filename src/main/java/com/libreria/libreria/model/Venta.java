@@ -46,6 +46,10 @@ public class Venta {
     @Column(name = "monto_total", nullable = false, precision = 10, scale = 2)
     private BigDecimal montoTotal;
 
+    /** Parte del total cobrada en efectivo (total si Efectivo, 0 si Tarjeta, desglose si Mixto). */
+    @Column(name = "monto_efectivo", precision = 10, scale = 2)
+    private BigDecimal montoEfectivo;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "metodo_pago", nullable = false)

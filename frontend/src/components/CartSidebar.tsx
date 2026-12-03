@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Loader2, Banknote, Layers, FileText, Tag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { redondear } from '../utils/money';
+import { getApiErrorMessage } from '../utils/apiError';
 import { ClientSelector } from './ClientSelector';
 import { crearVenta, descargarFactura } from '../services/ventaService';
 import { toast } from 'react-hot-toast';
@@ -33,19 +35,25 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
     const [loading, setLoading] = useState(false);
     const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo');
     const [efectivoRecibido, setEfectivoRecibido] = useState<string>('');
+    const [efectivoMixto, setEfectivoMixto] = useState<string>('');
 
     const montoRecibidoNum = efectivoRecibido.trim() === '' ? null : Number(efectivoRecibido);
     const cambio = montoRecibidoNum !== null && Number.isFinite(montoRecibidoNum)
-        ? montoRecibidoNum - totalVenta
+        ? redondear(montoRecibidoNum - totalVenta)
         : null;
     const efectivoInsuficiente = metodoPago === 'Efectivo' && montoRecibidoNum !== null && montoRecibidoNum < totalVenta;
 
-    const handleProcesarVenta = async () => {
-        if (!clienteSeleccionado) {
-            toast.error('Debes seleccionar un cliente');
-            return;
-        }
+    // Pago Mixto: parte en efectivo (entra a caja) y el resto con tarjeta
+    const efectivoMixtoNum = efectivoMixto.trim() === '' ? null : redondear(Number(efectivoMixto));
+    const mixtoInvalido = metodoPago === 'Mixto' && (
+        efectivoMixtoNum === null || !Number.isFinite(efectivoMixtoNum)
+        || efectivoMixtoNum <= 0 || efectivoMixtoNum >= totalVenta
+    );
+    const tarjetaMixto = efectivoMixtoNum !== null && Number.isFinite(efectivoMixtoNum)
+        ? redondear(totalVenta - efectivoMixtoNum)
+        : null;
 
+    const handleProcesarVenta = async () => {
         if (!sesionActiva) {
             toast.error('No hay una sesión de caja activa');
             return;
@@ -53,6 +61,11 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
         if (efectivoInsuficiente) {
             toast.error('El monto recibido en efectivo es menor al total');
+            return;
+        }
+
+        if (mixtoInvalido) {
+            toast.error('En pago Mixto indica cuánto se paga en efectivo (mayor a 0 y menor al total)');
             return;
         }
 
@@ -66,16 +79,18 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
             }));
 
             const ventaPayload: VentaDTO = {
-                clienteId: clienteSeleccionado.clienteId,
+                clienteId: clienteSeleccionado?.clienteId, // vacío = Consumidor Final
                 usuarioId: sesionActiva.usuarioAperturaId,
                 sesionId: sesionActiva.sesionId,
                 metodoPago,
+                montoEfectivo: metodoPago === 'Mixto' ? efectivoMixtoNum ?? undefined : undefined,
                 detalles
             };
 
             const nuevaVenta = await crearVenta(ventaPayload);
             limpiarCarrito();
             setEfectivoRecibido('');
+            setEfectivoMixto('');
             setMetodoPago('Efectivo');
             onSaleCompleted?.();
 
@@ -133,7 +148,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
         } catch (error) {
             console.error(error);
-            toast.error('Error al procesar la venta');
+            toast.error(getApiErrorMessage(error, 'Error al procesar la venta'));
         } finally {
             setLoading(false);
         }
@@ -302,6 +317,35 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                     </div>
                 </div>
 
+                {/* Desglose de pago Mixto */}
+                {metodoPago === 'Mixto' && (
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <label htmlFor="efectivo-mixto" className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
+                                Parte en efectivo (Q)
+                            </label>
+                            <input
+                                id="efectivo-mixto"
+                                type="number"
+                                min={0}
+                                step="0.50"
+                                placeholder="0.00"
+                                value={efectivoMixto}
+                                onChange={(e) => setEfectivoMixto(e.target.value)}
+                                className="w-32 px-3 py-1.5 text-right text-sm font-black bg-slate-900/70 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-brand-primary-500/50"
+                            />
+                        </div>
+                        {tarjetaMixto !== null && (
+                            <div className="flex justify-between items-center text-xs font-black pt-1 border-t border-white/5">
+                                <span className="uppercase tracking-wider text-gray-400">Con tarjeta</span>
+                                <span className={mixtoInvalido ? 'text-red-400 text-base' : 'text-emerald-400 text-base'}>
+                                    Q{tarjetaMixto.toFixed(2)}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {/* Cálculo de Vuelto (solo Efectivo) */}
                 {metodoPago === 'Efectivo' && (
                     <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
@@ -349,7 +393,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
                 <button
                     onClick={handleProcesarVenta}
-                    disabled={loading || items.length === 0 || efectivoInsuficiente}
+                    disabled={loading || items.length === 0 || efectivoInsuficiente || mixtoInvalido}
                     className="
                         w-full py-4 bg-gradient-to-r from-brand-primary-600 to-brand-primary-500 text-white rounded-2xl font-black 
                         shadow-2xl shadow-brand-primary-600/20 uppercase tracking-[0.15em] text-xs

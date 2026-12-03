@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode, useMemo } from 'react';
 import type { Producto, Cliente } from '../types';
+import { redondear } from '../utils/money';
 
 export interface CartItem extends Producto {
     cantidad: number;
@@ -154,17 +155,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const subtotalBruto = useMemo(
-        () => items.reduce((acc, item) => acc + item.precioAplicado * item.cantidad, 0),
+        () => redondear(items.reduce((acc, item) => acc + item.precioAplicado * item.cantidad, 0)),
         [items]
     );
 
     const totalDescuento = useMemo(
-        () => items.reduce((acc, item) => acc + item.descuento, 0),
+        () => redondear(items.reduce((acc, item) => acc + item.descuento, 0)),
         [items]
     );
 
     const totalVenta = useMemo(
-        () => items.reduce((acc, item) => acc + item.subtotal, 0),
+        () => redondear(items.reduce((acc, item) => acc + item.subtotal, 0)),
         [items]
     );
 

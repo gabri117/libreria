@@ -88,13 +88,7 @@ public class SesionCajaServiceImpl implements SesionCajaService {
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Usuario no encontrado con ID: " + dto.getUsuarioId()));
 
-                // Sumar las ventas realizadas en efectivo durante la sesión
-                BigDecimal ventasEfectivo = ventaRepository.findBySesion_SesionIdAndEstadoAndMetodoPago(
-                                sesionId,
-                                com.libreria.libreria.model.enums.EstadoVenta.Completada,
-                                com.libreria.libreria.model.enums.MetodoPago.Efectivo).stream()
-                                .map(com.libreria.libreria.model.Venta::getMontoTotal)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal ventasEfectivo = calcularVentasEfectivo(sesionId);
 
                 BigDecimal montoEsperado = sesion.getMontoInicial().add(ventasEfectivo);
                 BigDecimal diferencia = dto.getMontoFinalContado().subtract(montoEsperado);
@@ -118,18 +112,28 @@ public class SesionCajaServiceImpl implements SesionCajaService {
                 return sesiones.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 
+        /**
+         * Efectivo que entró a la caja por ventas completadas de la sesión, incluyendo
+         * la parte en efectivo de los pagos Mixtos. Ventas antiguas sin desglose:
+         * Efectivo cuenta completo, el resto 0.
+         */
+        private BigDecimal calcularVentasEfectivo(Integer sesionId) {
+                return ventaRepository.findBySesion_SesionIdAndEstado(sesionId,
+                                com.libreria.libreria.model.enums.EstadoVenta.Completada).stream()
+                                .map(v -> v.getMontoEfectivo() != null ? v.getMontoEfectivo()
+                                                : (v.getMetodoPago() == com.libreria.libreria.model.enums.MetodoPago.Efectivo
+                                                                ? v.getMontoTotal()
+                                                                : BigDecimal.ZERO))
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
         private SesionCajaDTO mapToDTO(SesionCaja sesion) {
                 BigDecimal montoEsperado = sesion.getMontoFinalEsperado();
 
                 // Si la sesión está abierta, calculamos el monto esperado en tiempo real para
                 // mostrar al usuario
                 if (sesion.getEstado() == EstadoSesion.Abierta) {
-                        BigDecimal ventasEfectivo = ventaRepository.findBySesion_SesionIdAndEstadoAndMetodoPago(
-                                        sesion.getSesionId(),
-                                        com.libreria.libreria.model.enums.EstadoVenta.Completada,
-                                        com.libreria.libreria.model.enums.MetodoPago.Efectivo).stream()
-                                        .map(com.libreria.libreria.model.Venta::getMontoTotal)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        BigDecimal ventasEfectivo = calcularVentasEfectivo(sesion.getSesionId());
                         montoEsperado = sesion.getMontoInicial().add(ventasEfectivo);
                 }
 
