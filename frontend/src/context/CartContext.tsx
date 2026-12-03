@@ -1,6 +1,7 @@
-import { createContext, useContext, useState, type ReactNode, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, type ReactNode, useMemo } from 'react';
 import type { Producto, Cliente } from '../types';
 import { redondear } from '../utils/money';
+import { useAuth } from './AuthContext';
 
 export interface CartItem extends Producto {
     cantidad: number;
@@ -40,6 +41,14 @@ const calcularSubtotal = (precio: number, cantidad: number, descuento: number): 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
     const [items, setItems] = useState<CartItem[]>([]);
     const [clienteSeleccionado, setCliente] = useState<Cliente | null>(null);
+    const { user } = useAuth();
+    const usuarioId = user?.usuarioId ?? null;
+
+    // Al cerrar sesión o cambiar de usuario, el carrito del vendedor anterior no debe heredarse.
+    useEffect(() => {
+        setItems([]);
+        setCliente(null);
+    }, [usuarioId]);
 
     const getPrecioCorrecto = (producto: Producto, cliente: Cliente | null): number => {
         if (cliente?.nivelPrecioAsignado === 'Mayorista') {

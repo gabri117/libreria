@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getApiErrorMessage } from '../utils/apiError';
 import { ClientTable } from '../components/ClientTable';
 import ClientModal from '../components/ClientModal';
 import { obtenerClientes, crearCliente, actualizarCliente, eliminarCliente } from '../services/clienteService';
@@ -58,7 +59,7 @@ export default function ClientsPage() {
             setSelectedCliente(null);
         } catch (error) {
             console.error(error);
-            toast.error('Error guardando cliente');
+            toast.error(getApiErrorMessage(error, 'Error guardando cliente'));
         }
     };
 
@@ -70,7 +71,7 @@ export default function ClientsPage() {
             cargarClientes();
         } catch (error) {
             console.error(error);
-            toast.error('Error eliminando cliente');
+            toast.error(getApiErrorMessage(error, 'Error eliminando cliente'));
         }
     };
 
