@@ -33,11 +33,13 @@ public class ProveedorController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<ProveedorDTO> crear(@Valid @RequestBody ProveedorDTO dto) {
         return new ResponseEntity<>(proveedorService.crear(dto), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<ProveedorDTO> actualizar(@PathVariable Integer id, @Valid @RequestBody ProveedorDTO dto) {
         return ResponseEntity.ok(proveedorService.actualizar(id, dto));
     }

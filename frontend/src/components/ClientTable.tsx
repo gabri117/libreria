@@ -4,7 +4,7 @@ import type { Cliente } from '../types';
 interface ClientTableProps {
     clientes: Cliente[];
     onEdit: (cliente: Cliente) => void;
-    onDelete: (id: number) => void;
+    onDelete?: (id: number) => void; // Si no se envía, no se muestra el botón (solo admin elimina)
 }
 
 export const ClientTable = ({ clientes, onEdit, onDelete }: ClientTableProps) => {
@@ -68,6 +68,7 @@ export const ClientTable = ({ clientes, onEdit, onDelete }: ClientTableProps) =>
                                         >
                                             <Edit size={16} strokeWidth={2.5} />
                                         </button>
+                                        {onDelete && (
                                         <button
                                             onClick={() => onDelete(cliente.clienteId)}
                                             className="glass-card p-3 text-gray-400 hover:text-red-400 rounded-xl transition-all border-white/5 hover:border-red-500/30"
@@ -75,6 +76,7 @@ export const ClientTable = ({ clientes, onEdit, onDelete }: ClientTableProps) =>
                                         >
                                             <Trash2 size={16} strokeWidth={2.5} />
                                         </button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>

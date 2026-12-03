@@ -42,7 +42,8 @@ export const ClientSelector = () => {
                     disabled={loading}
                 >
                     <option value="" className="bg-slate-900">-- Consumidor Final (C/F) --</option>
-                    {clientes.map(cliente => (
+                    {/* El cliente genérico C/F ya está representado por la opción vacía */}
+                    {clientes.filter(c => c.nombreCompleto.trim().toLowerCase() !== 'consumidor final').map(cliente => (
                         <option key={cliente.clienteId} value={cliente.clienteId} className="bg-slate-900">
                             {cliente.nombreCompleto} — {cliente.nivelPrecioAsignado === 'Mayorista' ? '⭐' : '🛒'} {cliente.nivelPrecioAsignado}
                         </option>

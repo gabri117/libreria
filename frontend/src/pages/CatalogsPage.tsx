@@ -10,6 +10,7 @@ import {
     Loader2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getApiErrorMessage } from '../utils/apiError';
 
 import {
     obtenerCategorias,
@@ -79,7 +80,7 @@ export default function CatalogsPage() {
             toast.success('Eliminado correctamente');
             loadData();
         } catch (error) {
-            toast.error('Error al eliminar. Podría estar en uso.');
+            toast.error(getApiErrorMessage(error, 'Error al eliminar. Podría estar en uso.'));
         }
     };
 
@@ -308,7 +309,7 @@ function CatalogModal({ type, onClose, onSave, item }: any) {
             onSave();
             onClose();
         } catch (error) {
-            toast.error('Error al guardar');
+            toast.error(getApiErrorMessage(error, 'Error al guardar'));
         }
     };
 

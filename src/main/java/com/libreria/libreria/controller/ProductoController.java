@@ -35,11 +35,13 @@ public class ProductoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<ProductoDTO> createProducto(@Valid @RequestBody ProductoDTO productoDTO) {
         return new ResponseEntity<>(productoService.save(productoDTO), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<ProductoDTO> updateProducto(@PathVariable Integer id,
             @Valid @RequestBody ProductoDTO productoDTO) {
         return ResponseEntity.ok(productoService.update(id, productoDTO));

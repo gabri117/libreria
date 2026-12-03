@@ -24,13 +24,16 @@ public class VentaDTO {
     private Integer usuarioId;
     private String usuarioNombre;
 
-    @NotNull
+    /** Opcional: si viene vacío se usa el cliente "Consumidor Final" (C/F). */
     private Integer clienteId;
     private String clienteNombre;
 
     private LocalDateTime fechaVenta;
 
     private BigDecimal montoTotal;
+
+    /** Solo requerido para pagos Mixtos: parte del total pagada en efectivo. */
+    private BigDecimal montoEfectivo;
 
     @NotNull
     private MetodoPago metodoPago;

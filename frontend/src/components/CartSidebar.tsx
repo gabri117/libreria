@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Banknote, Layers, FileText, Tag } from 'lucide-react';
+import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Banknote, Layers, FileText, Tag, Printer } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { redondear } from '../utils/money';
+import { getApiErrorMessage } from '../utils/apiError';
+import { imprimirTicket } from '../utils/ticket';
 import { ClientSelector } from './ClientSelector';
-import { crearVenta, descargarFactura } from '../services/ventaService';
+import { crearVenta, descargarComprobante } from '../services/ventaService';
 import { toast } from 'react-hot-toast';
 import { useSession } from '../context/SessionContext';
 import type { VentaDTO, DetalleVentaDTO, MetodoPago } from '../types';
@@ -36,19 +39,25 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
     const [saleStatus, setSaleStatus] = useState<StatusMarkState>('idle');
     const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo');
     const [efectivoRecibido, setEfectivoRecibido] = useState<string>('');
+    const [efectivoMixto, setEfectivoMixto] = useState<string>('');
 
     const montoRecibidoNum = efectivoRecibido.trim() === '' ? null : Number(efectivoRecibido);
     const cambio = montoRecibidoNum !== null && Number.isFinite(montoRecibidoNum)
-        ? montoRecibidoNum - totalVenta
+        ? redondear(montoRecibidoNum - totalVenta)
         : null;
     const efectivoInsuficiente = metodoPago === 'Efectivo' && montoRecibidoNum !== null && montoRecibidoNum < totalVenta;
 
-    const handleProcesarVenta = async () => {
-        if (!clienteSeleccionado) {
-            toast.error('Debes seleccionar un cliente');
-            return;
-        }
+    // Pago Mixto: parte en efectivo (entra a caja) y el resto con tarjeta
+    const efectivoMixtoNum = efectivoMixto.trim() === '' ? null : redondear(Number(efectivoMixto));
+    const mixtoInvalido = metodoPago === 'Mixto' && (
+        efectivoMixtoNum === null || !Number.isFinite(efectivoMixtoNum)
+        || efectivoMixtoNum <= 0 || efectivoMixtoNum >= totalVenta
+    );
+    const tarjetaMixto = efectivoMixtoNum !== null && Number.isFinite(efectivoMixtoNum)
+        ? redondear(totalVenta - efectivoMixtoNum)
+        : null;
 
+    const handleProcesarVenta = async () => {
         if (!sesionActiva) {
             toast.error('No hay una sesión de caja activa');
             return;
@@ -56,6 +65,11 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
         if (efectivoInsuficiente) {
             toast.error('El monto recibido en efectivo es menor al total');
+            return;
+        }
+
+        if (mixtoInvalido) {
+            toast.error('En pago Mixto indica cuánto se paga en efectivo (mayor a 0 y menor al total)');
             return;
         }
 
@@ -70,18 +84,22 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
             }));
 
             const ventaPayload: VentaDTO = {
-                clienteId: clienteSeleccionado.clienteId,
+                clienteId: clienteSeleccionado?.clienteId, // vacío = Consumidor Final
                 usuarioId: sesionActiva.usuarioAperturaId,
                 sesionId: sesionActiva.sesionId,
                 metodoPago,
+                montoEfectivo: metodoPago === 'Mixto' ? efectivoMixtoNum ?? undefined : undefined,
                 detalles
             };
 
             const nuevaVenta = await crearVenta(ventaPayload);
+            // Se guarda antes de limpiar el formulario para poder imprimir el vuelto en el ticket
+            const recibidoParaTicket = metodoPago === 'Efectivo' ? montoRecibidoNum : null;
             setSaleStatus('success');
             window.setTimeout(() => setSaleStatus('idle'), 1200);
             limpiarCarrito();
             setEfectivoRecibido('');
+            setEfectivoMixto('');
             setMetodoPago('Efectivo');
             onSaleCompleted?.();
 
@@ -99,7 +117,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                                     ¡Venta Exitosa!
                                 </p>
                                 <p className="mt-1 text-xs font-bold text-gray-400">
-                                    Factura #{nuevaVenta.ventaId} generada
+                                    Comprobante #{nuevaVenta.ventaId} generado
                                 </p>
                                 <div className="mt-3 flex items-center gap-2">
                                     <span className="text-[10px] font-black text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-md uppercase tracking-tighter border border-emerald-400/20">
@@ -111,21 +129,35 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                     </div>
                     <div className="flex flex-col border-l border-white/5 bg-white/5">
                         <button
+                            onClick={() => {
+                                toast.dismiss(t.id);
+                                try {
+                                    imprimirTicket(nuevaVenta, { efectivoRecibido: recibidoParaTicket });
+                                } catch {
+                                    toast.error('No se pudo imprimir el ticket');
+                                }
+                            }}
+                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-white bg-brand-primary-600/80 hover:bg-brand-primary-500 transition-all uppercase tracking-widest gap-2"
+                        >
+                            <Printer size={18} />
+                            Ticket
+                        </button>
+                        <button
                             onClick={async () => {
                                 if (nuevaVenta.ventaId) {
                                     toast.dismiss(t.id);
                                     try {
-                                        await descargarFactura(nuevaVenta.ventaId);
-                                        toast.success('Factura descargada', { style: { background: '#1e293b', color: '#fff' } });
-                                    } catch (e) {
-                                        toast.error('Error al descargar factura');
+                                        await descargarComprobante(nuevaVenta.ventaId);
+                                        toast.success('Comprobante descargado', { style: { background: '#1e293b', color: '#fff' } });
+                                    } catch {
+                                        toast.error('Error al descargar el comprobante');
                                     }
                                 }
                             }}
-                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2"
+                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2 border-t border-white/5"
                         >
                             <FileText size={18} />
-                            Factura
+                            PDF
                         </button>
                         <button
                             onClick={() => toast.dismiss(t.id)}
@@ -135,13 +167,13 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                         </button>
                     </div>
                 </div>
-            ), { duration: 6000 });
+            ), { duration: 10000 });
 
         } catch (error) {
             console.error(error);
             setSaleStatus('error');
             window.setTimeout(() => setSaleStatus('idle'), 1500);
-            toast.error('Error al procesar la venta');
+            toast.error(getApiErrorMessage(error, 'Error al procesar la venta'));
         } finally {
             setLoading(false);
         }
@@ -297,6 +329,35 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                     />
                 </div>
 
+                {/* Desglose de pago Mixto */}
+                {metodoPago === 'Mixto' && (
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <label htmlFor="efectivo-mixto" className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
+                                Parte en efectivo (Q)
+                            </label>
+                            <input
+                                id="efectivo-mixto"
+                                type="number"
+                                min={0}
+                                step="0.50"
+                                placeholder="0.00"
+                                value={efectivoMixto}
+                                onChange={(e) => setEfectivoMixto(e.target.value)}
+                                className="w-32 px-3 py-1.5 text-right text-sm font-black bg-slate-900/70 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-brand-primary-500/50"
+                            />
+                        </div>
+                        {tarjetaMixto !== null && (
+                            <div className="flex justify-between items-center text-xs font-black pt-1 border-t border-white/5">
+                                <span className="uppercase tracking-wider text-gray-400">Con tarjeta</span>
+                                <span className={mixtoInvalido ? 'text-red-400 text-base' : 'text-emerald-400 text-base'}>
+                                    Q{tarjetaMixto.toFixed(2)}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {/* Cálculo de Vuelto (solo Efectivo) */}
                 {metodoPago === 'Efectivo' && (
                     <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
@@ -344,7 +405,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
 
                 <button
                     onClick={handleProcesarVenta}
-                    disabled={loading || items.length === 0 || efectivoInsuficiente}
+                    disabled={loading || items.length === 0 || efectivoInsuficiente || mixtoInvalido}
                     className="
                         w-full py-4 bg-gradient-to-r from-brand-primary-600 to-brand-primary-500 text-white rounded-2xl font-black 
                         shadow-2xl shadow-brand-primary-600/20 uppercase tracking-[0.15em] text-xs

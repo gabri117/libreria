@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Save, Key, User, Phone, Mail, MapPin, Hash } from 'lucide-react';
 import type { Cliente, ClienteFormData, NivelPrecio } from '../types';
+import { useAuth } from '../context/AuthContext';
 
 interface ClientModalProps {
     isOpen: boolean;
@@ -10,6 +11,9 @@ interface ClientModalProps {
 }
 
 const ClientModal = ({ isOpen, onClose, onSave, cliente }: ClientModalProps) => {
+    const { user } = useAuth();
+    // Solo el administrador puede asignar o cambiar la tarifa (el backend también lo valida).
+    const puedeCambiarTarifa = user?.rol === 'Administrador';
     const [formData, setFormData] = useState<ClienteFormData>({
         nombreCompleto: '',
         nit: '',
@@ -73,7 +77,7 @@ const ClientModal = ({ isOpen, onClose, onSave, cliente }: ClientModalProps) => 
                             <h2 className="text-2xl font-black text-white uppercase tracking-tighter leading-none">
                                 {cliente ? 'Ficha de Cliente' : 'Nuevo Cliente'}
                             </h2>
-                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Información de Facturación y Tarifas</p>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Información del Cliente y Tarifas</p>
                         </div>
                     </div>
                     <button onClick={onClose} className="p-3 text-gray-500 hover:text-white rounded-2xl hover:bg-white/5 transition-all">
@@ -180,7 +184,7 @@ const ClientModal = ({ isOpen, onClose, onSave, cliente }: ClientModalProps) => 
                             <div className="grid grid-cols-3 gap-3">
                                 {(['Publico', 'Mayorista', 'Costo'] as NivelPrecio[]).map((nivel) => (
                                     <label key={nivel} className={`
-                                        cursor-pointer text-center rounded-2xl border py-4 px-2 text-[10px] font-black uppercase tracking-widest select-none transition-all duration-300
+                                        ${puedeCambiarTarifa ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} text-center rounded-2xl border py-4 px-2 text-[10px] font-black uppercase tracking-widest select-none transition-all duration-300
                                         ${formData.nivelPrecioAsignado === nivel
                                             ? 'bg-brand-primary-500 text-white border-brand-primary-400 shadow-xl shadow-brand-primary-500/20 scale-105'
                                             : 'bg-white/5 text-gray-500 border-white/5 hover:border-brand-primary-500/30 hover:bg-white/10'}
@@ -190,6 +194,7 @@ const ClientModal = ({ isOpen, onClose, onSave, cliente }: ClientModalProps) => 
                                             name="nivelPrecio"
                                             value={nivel}
                                             checked={formData.nivelPrecioAsignado === nivel}
+                                            disabled={!puedeCambiarTarifa}
                                             onChange={() => setFormData({ ...formData, nivelPrecioAsignado: nivel })}
                                             className="hidden"
                                         />
@@ -197,6 +202,11 @@ const ClientModal = ({ isOpen, onClose, onSave, cliente }: ClientModalProps) => 
                                     </label>
                                 ))}
                             </div>
+                            {!puedeCambiarTarifa && (
+                                <p className="text-[10px] font-bold text-gray-500 ml-2">
+                                    Solo un administrador puede cambiar la tarifa del cliente.
+                                </p>
+                            )}
                         </div>
 
                     </form>

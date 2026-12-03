@@ -1,17 +1,21 @@
+import axios from 'axios';
 import axiosClient from '../api/axiosClient';
-import type { SesionCaja, AperturaCajaDTO, CierreCajaDTO } from '../types';
+import type { SesionCaja, AperturaCajaDTO, CierreCajaDTO, MovimientoCaja } from '../types';
 
-export const obtenerSesionActiva = async (usuarioId: number): Promise<SesionCaja | null> => {
-    // Backend endpoint might need adjustment to filter by user or get global active session depending on rules.
-    // Assuming a way to check if user has active session. For now, we might query by user.
-    // Given the DDL, sessions are per user? Or per terminal?
-    // Let's assume we fetch the latest open session for the user.
+/**
+ * Devuelve la caja abierta del usuario autenticado (el backend usa el token, no un id).
+ * 404 significa "no hay caja abierta" → null. Cualquier otro error se relanza para
+ * no confundir un fallo de red/servidor con una caja cerrada.
+ */
+export const obtenerSesionActiva = async (): Promise<SesionCaja | null> => {
     try {
-        const response = await axiosClient.get<SesionCaja>(`/sesiones/activa?usuarioId=${usuarioId}`);
+        const response = await axiosClient.get<SesionCaja>('/sesiones/activa');
         return response.data;
     } catch (error) {
-        // If 404, returns null
-        return null;
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+            return null;
+        }
+        throw error;
     }
 };
 
@@ -27,5 +31,15 @@ export const cerrarCaja = async (sesionId: number, data: CierreCajaDTO): Promise
 
 export const obtenerHistorialSesiones = async (): Promise<SesionCaja[]> => {
     const response = await axiosClient.get<SesionCaja[]>('/sesiones/historial');
+    return response.data;
+};
+
+export const registrarMovimiento = async (sesionId: number, data: MovimientoCaja): Promise<MovimientoCaja> => {
+    const response = await axiosClient.post<MovimientoCaja>(`/sesiones/${sesionId}/movimientos`, data);
+    return response.data;
+};
+
+export const obtenerMovimientos = async (sesionId: number): Promise<MovimientoCaja[]> => {
+    const response = await axiosClient.get<MovimientoCaja[]>(`/sesiones/${sesionId}/movimientos`);
     return response.data;
 };

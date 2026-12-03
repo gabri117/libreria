@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Save, Calculator, AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import type { SesionCaja } from '../../types';
+import { redondear } from '../../utils/money';
 import { HoldButton } from '../ui/HoldButton';
 
 interface ClosingModalProps {
@@ -23,6 +24,8 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
         setIsSubmitting(true);
         try {
             await onCloseSesion(valor);
+        } catch {
+            // El SessionContext ya mostró el mensaje de error; el modal permanece abierto.
         } finally {
             setIsSubmitting(false);
         }
@@ -35,7 +38,7 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
 
     const esperado = sesion?.montoFinalEsperado || 0;
     const contado = parseFloat(monto) || 0;
-    const diferencia = contado - esperado;
+    const diferencia = redondear(contado - esperado);
 
     const handleAutoFill = () => {
         setMonto(esperado.toString());
@@ -122,7 +125,27 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
                         {monto && (
                             <div className="text-[10px] font-black uppercase tracking-[0.15em] space-y-3 p-6 glass-panel rounded-2xl border-white/5 animate-slide-up">
                                 <div className="flex justify-between text-gray-500">
-                                    <span>Base + Ventas:</span>
+                                    <span>Monto inicial:</span>
+                                    <span className="text-white">Q{Number(sesion?.montoInicial ?? 0).toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-gray-500">
+                                    <span>+ Ventas en efectivo:</span>
+                                    <span className="text-white">Q{Number(sesion?.totalVentasEfectivo ?? 0).toFixed(2)}</span>
+                                </div>
+                                {Number(sesion?.totalIngresos ?? 0) > 0 && (
+                                    <div className="flex justify-between text-gray-500">
+                                        <span>+ Ingresos:</span>
+                                        <span className="text-white">Q{Number(sesion?.totalIngresos).toFixed(2)}</span>
+                                    </div>
+                                )}
+                                {Number(sesion?.totalEgresos ?? 0) > 0 && (
+                                    <div className="flex justify-between text-gray-500">
+                                        <span>− Retiros y gastos:</span>
+                                        <span className="text-white">Q{Number(sesion?.totalEgresos).toFixed(2)}</span>
+                                    </div>
+                                )}
+                                <div className="flex justify-between text-gray-500">
+                                    <span>= Esperado:</span>
                                     <span className="text-white">Q{esperado.toFixed(2)}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-500">

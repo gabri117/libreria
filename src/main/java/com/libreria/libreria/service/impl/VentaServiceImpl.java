@@ -25,6 +25,9 @@ import java.util.stream.Collectors;
 @Service
 public class VentaServiceImpl implements VentaService {
 
+        private static final String CONSUMIDOR_FINAL = "Consumidor Final";
+
+
         private final VentaRepository ventaRepository;
         private final ProductoRepository productoRepository;
         private final ClienteRepository clienteRepository;
@@ -54,20 +57,30 @@ public class VentaServiceImpl implements VentaService {
         @Transactional
         public VentaDTO crearVenta(VentaDTO ventaDTO) {
                 // 1. Fetch Related Entities
-                Cliente cliente = clienteRepository.findById(ventaDTO.getClienteId())
-                                .orElseThrow(() -> new RuntimeException(
-                                                "Cliente no encontrado ID: " + ventaDTO.getClienteId()));
+                Cliente cliente = ventaDTO.getClienteId() != null
+                                ? clienteRepository.findById(ventaDTO.getClienteId())
+                                                .orElseThrow(() -> new RuntimeException(
+                                                                "Cliente no encontrado ID: " + ventaDTO.getClienteId()))
+                                : obtenerConsumidorFinal();
 
                 Usuario usuario = usuarioRepository.findById(ventaDTO.getUsuarioId())
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Usuario no encontrado ID: " + ventaDTO.getUsuarioId()));
 
-                SesionCaja sesion = sesionCajaRepository.findById(ventaDTO.getSesionId())
+                // Se bloquea la caja: una venta no puede colarse mientras la caja se está cerrando
+                SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(ventaDTO.getSesionId())
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Sesion no encontrada ID: " + ventaDTO.getSesionId()));
 
                 if (sesion.getEstado() != com.libreria.libreria.model.enums.EstadoSesion.Abierta) {
                         throw new RuntimeException("La sesión de caja no está abierta.");
+                }
+
+                // La venta solo puede registrarse en la caja que abrió el propio vendedor;
+                // el sesionId viene del cliente y no se puede confiar en él.
+                if (!sesion.getUsuarioApertura().getUsuarioId().equals(usuario.getUsuarioId())) {
+                        throw new org.springframework.security.access.AccessDeniedException(
+                                        "La caja indicada no pertenece al usuario que registra la venta.");
                 }
 
                 // 2. Initialize Venta
@@ -137,8 +150,10 @@ public class VentaServiceImpl implements VentaService {
                         montoTotalCalculado = montoTotalCalculado.add(subtotal);
                 }
 
-                // 4. Set Total and Save
+                // 4. Set Total, cash portion and Save
                 venta.setMontoTotal(montoTotalCalculado);
+                venta.setMontoEfectivo(calcularMontoEfectivo(ventaDTO.getMetodoPago(), montoTotalCalculado,
+                                ventaDTO.getMontoEfectivo()));
                 Venta savedVenta = ventaRepository.save(venta);
 
                 // Audit log
@@ -156,8 +171,10 @@ public class VentaServiceImpl implements VentaService {
 
         @Override
         @Transactional(readOnly = true)
-        public List<VentaDTO> listarVentas() {
-                List<Venta> ventas = ventaRepository.findAllByOrderByFechaVentaDesc();
+        public List<VentaDTO> listarVentas(Integer usuarioId) {
+                List<Venta> ventas = usuarioId == null
+                                ? ventaRepository.findAllByOrderByFechaVentaDesc()
+                                : ventaRepository.findByUsuario_UsuarioIdOrderByFechaVentaDesc(usuarioId);
                 return ventas.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 
@@ -172,22 +189,32 @@ public class VentaServiceImpl implements VentaService {
         @Override
         @Transactional(readOnly = true)
         public List<VentaDTO> filtrarVentas(LocalDateTime fechaInicio, LocalDateTime fechaFin,
-                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado) {
+                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado, Integer usuarioId) {
                 List<Venta> ventas = ventaRepository.filtrarVentas(fechaInicio, fechaFin, clienteId, metodoPago,
-                                estado);
+                                estado, usuarioId);
                 return ventas.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 
         @Override
         @Transactional
         public VentaDTO anularVenta(Integer ventaId, Integer usuarioId, String motivo) {
-                // 1. Fetch Venta
-                Venta venta = ventaRepository.findById(ventaId)
+                if (motivo == null || motivo.isBlank()) {
+                        throw new IllegalArgumentException("Debes indicar el motivo de la anulación.");
+                }
+
+                // 1. Fetch Venta (con bloqueo para evitar dobles anulaciones)
+                Venta venta = ventaRepository.findByIdForUpdate(ventaId)
                                 .orElseThrow(() -> new RuntimeException("Venta no encontrada ID: " + ventaId));
 
                 // 2. Validate state
                 if (venta.getEstado() == EstadoVenta.Anulada) {
                         throw new RuntimeException("La venta ya está anulada.");
+                }
+                // Si la caja ya se cerró, anular cambiaría un cierre ya cuadrado sin dejar rastro en él.
+                if (venta.getSesion().getEstado() != com.libreria.libreria.model.enums.EstadoSesion.Abierta) {
+                        throw new com.libreria.libreria.exception.BusinessException(
+                                        "No se puede anular: la caja de esta venta ya fue cerrada. "
+                                                        + "Registra una devolución o un ajuste en la caja actual.");
                 }
 
                 // 3. Fetch Usuario
@@ -223,17 +250,49 @@ public class VentaServiceImpl implements VentaService {
                 return mapToDTO(ventaAnulada);
         }
 
+        private static BigDecimal precioOPublico(BigDecimal precio, Producto producto) {
+                return precio != null && precio.compareTo(BigDecimal.ZERO) > 0 ? precio : producto.getPrecioVenta();
+        }
+
         private BigDecimal determinarPrecio(Producto producto, NivelPrecio nivelPrecio) {
                 switch (nivelPrecio) {
+                        // Si el producto no tiene precio mayorista o de costo cargado (null o 0),
+                        // se cobra el precio público en lugar de vender a Q0.
                         case Mayorista:
-                                return producto.getPrecioMayorista();
+                                return precioOPublico(producto.getPrecioMayorista(), producto);
                         case Costo:
-                                // Caution: Usually 'Costo' is internal, but if business allows selling at cost:
-                                return producto.getPrecioCosto() != null ? producto.getPrecioCosto() : BigDecimal.ZERO;
+                                return precioOPublico(producto.getPrecioCosto(), producto);
                         case Publico:
                         default:
                                 return producto.getPrecioVenta();
                 }
+        }
+
+        private Cliente obtenerConsumidorFinal() {
+                return clienteRepository.findFirstByNombreCompletoIgnoreCaseOrderByClienteIdAsc(CONSUMIDOR_FINAL)
+                                .orElseGet(() -> clienteRepository.save(Cliente.builder()
+                                                .nombreCompleto(CONSUMIDOR_FINAL)
+                                                .nit("CF")
+                                                .build()));
+        }
+
+        /**
+         * Determina cuánto de la venta entró en efectivo a la caja.
+         * Efectivo = total, Tarjeta = 0, Mixto = monto indicado (debe estar entre 0 y el total, exclusivo).
+         */
+        static BigDecimal calcularMontoEfectivo(MetodoPago metodoPago, BigDecimal total, BigDecimal montoEfectivo) {
+                if (metodoPago == MetodoPago.Efectivo) {
+                        return total;
+                }
+                if (metodoPago == MetodoPago.Tarjeta) {
+                        return BigDecimal.ZERO;
+                }
+                if (montoEfectivo == null || montoEfectivo.compareTo(BigDecimal.ZERO) <= 0
+                                || montoEfectivo.compareTo(total) >= 0) {
+                        throw new IllegalArgumentException(
+                                        "En pago Mixto el monto en efectivo debe ser mayor a 0 y menor al total de la venta.");
+                }
+                return montoEfectivo.setScale(2, java.math.RoundingMode.HALF_UP);
         }
 
         private VentaDTO mapToDTO(Venta venta) {
@@ -259,6 +318,7 @@ public class VentaServiceImpl implements VentaService {
                                 .fechaVenta(venta.getFechaVenta())
                                 .montoTotal(venta.getMontoTotal())
                                 .metodoPago(venta.getMetodoPago())
+                                .montoEfectivo(venta.getMontoEfectivo())
                                 .estado(venta.getEstado())
                                 .motivoAnulacion(venta.getMotivoAnulacion())
                                 .fechaAnulacion(venta.getFechaAnulacion())

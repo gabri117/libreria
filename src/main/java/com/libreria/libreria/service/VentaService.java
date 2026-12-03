@@ -13,12 +13,13 @@ import java.util.List;
 public interface VentaService {
         VentaDTO crearVenta(VentaDTO ventaDTO);
 
-        List<VentaDTO> listarVentas();
+        /** usuarioId null = todas las ventas (administrador); si no, solo las del usuario. */
+        List<VentaDTO> listarVentas(Integer usuarioId);
 
         VentaDTO obtenerVentaPorId(Integer ventaId);
 
         List<VentaDTO> filtrarVentas(LocalDateTime fechaInicio, LocalDateTime fechaFin,
-                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado);
+                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado, Integer usuarioId);
 
         VentaDTO anularVenta(Integer ventaId, Integer usuarioId, String motivo);
 

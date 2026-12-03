@@ -55,8 +55,8 @@ public class FacturaPdfService {
             PdfPCell infoCell = new PdfPCell();
             infoCell.setBorder(Rectangle.NO_BORDER);
             infoCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            infoCell.addElement(new Paragraph("FACTURA DE VENTA", fontSubTitle));
-            infoCell.addElement(new Paragraph("No. de Factura: #" + venta.getVentaId(), fontBold));
+            infoCell.addElement(new Paragraph("COMPROBANTE DE VENTA", fontSubTitle));
+            infoCell.addElement(new Paragraph("No. de Comprobante: #" + venta.getVentaId(), fontBold));
             infoCell.addElement(new Paragraph("Fecha: " + venta.getFechaVenta().format(DATE_FORMATTER), fontNormal));
             headerTable.addCell(infoCell);
 
@@ -119,6 +119,9 @@ public class FacturaPdfService {
             document.add(totalTable);
 
             document.add(new Paragraph(" "));
+            Paragraph aviso = new Paragraph("Documento interno: no válido como factura.", fontNormal);
+            aviso.setAlignment(Element.ALIGN_CENTER);
+            document.add(aviso);
             Paragraph footer = new Paragraph("¡Gracias por su compra en Librería María y José!", fontNormal);
             footer.setAlignment(Element.ALIGN_CENTER);
             document.add(footer);

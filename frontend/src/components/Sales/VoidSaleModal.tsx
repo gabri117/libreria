@@ -60,7 +60,7 @@ export const VoidSaleModal = ({ venta, onClose, onSuccess }: VoidSaleModalProps)
                         </div>
                         <div>
                             <h2 className="text-xl font-bold text-gray-900">Anular Venta</h2>
-                            <p className="text-sm text-gray-500">Factura #{venta.ventaId}</p>
+                            <p className="text-sm text-gray-500">Comprobante #{venta.ventaId}</p>
                         </div>
                     </div>
                     <button
