@@ -6,10 +6,12 @@ import com.libreria.libreria.dto.SesionCajaDTO;
 import com.libreria.libreria.model.SesionCaja;
 import com.libreria.libreria.model.Usuario;
 import com.libreria.libreria.model.enums.EstadoSesion;
+import com.libreria.libreria.exception.BusinessException;
 import com.libreria.libreria.repository.SesionCajaRepository;
 import com.libreria.libreria.repository.UsuarioRepository;
 import com.libreria.libreria.service.SesionCajaService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,7 @@ public class SesionCajaServiceImpl implements SesionCajaService {
         }
 
         @Override
+        @Transactional(readOnly = true)
         public SesionCajaDTO obtenerSesionActiva(Integer usuarioId) {
                 return sesionCajaRepository.findByUsuarioApertura_UsuarioIdAndEstado(usuarioId, EstadoSesion.Abierta)
                                 .map(this::mapToDTO)
@@ -43,11 +46,13 @@ public class SesionCajaServiceImpl implements SesionCajaService {
         @Override
         @Transactional
         public SesionCajaDTO abrirSesion(AperturaCajaDTO dto) {
-                // Verificar si ya tiene sesión abierta
-                if (sesionCajaRepository
-                                .findByUsuarioApertura_UsuarioIdAndEstado(dto.getUsuarioId(), EstadoSesion.Abierta)
-                                .isPresent()) {
-                        throw new RuntimeException("El usuario ya tiene una sesión abierta.");
+                // Idempotente: si el usuario ya tiene una caja abierta (por ejemplo, de un turno
+                // anterior o porque el frontend no la detectó), se devuelve esa misma caja en
+                // lugar de fallar. Así nunca quedan dos cajas abiertas para el mismo usuario.
+                java.util.Optional<SesionCaja> existente = sesionCajaRepository
+                                .findByUsuarioApertura_UsuarioIdAndEstado(dto.getUsuarioId(), EstadoSesion.Abierta);
+                if (existente.isPresent()) {
+                        return mapToDTO(existente.get());
                 }
 
                 Usuario usuario = usuarioRepository.findById(dto.getUsuarioId())
@@ -66,12 +71,17 @@ public class SesionCajaServiceImpl implements SesionCajaService {
 
         @Override
         @Transactional
-        public SesionCajaDTO cerrarSesion(Integer sesionId, CierreCajaDTO dto) {
+        public SesionCajaDTO cerrarSesion(Integer sesionId, CierreCajaDTO dto, boolean esAdmin) {
                 SesionCaja sesion = sesionCajaRepository.findById(sesionId)
                                 .orElseThrow(() -> new RuntimeException("Sesión no encontrada con ID: " + sesionId));
 
                 if (sesion.getEstado() == EstadoSesion.Cerrada) {
-                        throw new RuntimeException("La sesión ya está cerrada.");
+                        throw new BusinessException("La sesión ya está cerrada.");
+                }
+
+                // Solo quien abrió la caja (o un administrador) puede cerrarla.
+                if (!esAdmin && !sesion.getUsuarioApertura().getUsuarioId().equals(dto.getUsuarioId())) {
+                        throw new AccessDeniedException("Solo el usuario que abrió la caja o un administrador puede cerrarla.");
                 }
 
                 Usuario usuarioCierre = usuarioRepository.findById(dto.getUsuarioId())

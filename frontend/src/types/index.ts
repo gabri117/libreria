@@ -132,12 +132,12 @@ export interface VentasPorMetodoDTO {
 }
 
 export interface AperturaCajaDTO {
-    usuarioId: number; // For now hardcoded or from auth context later
+    usuarioId?: number; // El backend usa el usuario del token
     montoInicial: number;
 }
 
 export interface CierreCajaDTO {
-    usuarioId: number;
+    usuarioId?: number; // El backend usa el usuario del token
     montoFinalContado: number;
 }
 
