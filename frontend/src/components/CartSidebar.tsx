@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { redondear } from '../utils/money';
 import { getApiErrorMessage } from '../utils/apiError';
 import { ClientSelector } from './ClientSelector';
-import { crearVenta, descargarFactura } from '../services/ventaService';
+import { crearVenta, descargarComprobante } from '../services/ventaService';
 import { toast } from 'react-hot-toast';
 import { useSession } from '../context/SessionContext';
 import type { VentaDTO, DetalleVentaDTO, MetodoPago } from '../types';
@@ -114,7 +114,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                                     ¡Venta Exitosa!
                                 </p>
                                 <p className="mt-1 text-xs font-bold text-gray-400">
-                                    Factura #{nuevaVenta.ventaId} generada
+                                    Comprobante #{nuevaVenta.ventaId} generado
                                 </p>
                                 <div className="mt-3 flex items-center gap-2">
                                     <span className="text-[10px] font-black text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-md uppercase tracking-tighter border border-emerald-400/20">
@@ -130,17 +130,17 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                                 if (nuevaVenta.ventaId) {
                                     toast.dismiss(t.id);
                                     try {
-                                        await descargarFactura(nuevaVenta.ventaId);
-                                        toast.success('Factura descargada', { style: { background: '#1e293b', color: '#fff' } });
+                                        await descargarComprobante(nuevaVenta.ventaId);
+                                        toast.success('Comprobante descargado', { style: { background: '#1e293b', color: '#fff' } });
                                     } catch (e) {
-                                        toast.error('Error al descargar factura');
+                                        toast.error('Error al descargar el comprobante');
                                     }
                                 }
                             }}
                             className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2"
                         >
                             <FileText size={18} />
-                            Factura
+                            Comprobante
                         </button>
                         <button
                             onClick={() => toast.dismiss(t.id)}

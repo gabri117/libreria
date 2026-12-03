@@ -6,7 +6,7 @@ import {
     ArrowRight, Download
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { filtrarVentas, obtenerVentas, descargarFactura } from '../services/ventaService';
+import { filtrarVentas, obtenerVentas, descargarComprobante } from '../services/ventaService';
 import type { VentaDTO, FiltrosVenta, MetodoPago, EstadoVenta } from '../types';
 import { SaleDetailModal } from '../components/Sales/SaleDetailModal';
 import { VoidSaleModal } from '../components/Sales/VoidSaleModal';
@@ -102,7 +102,7 @@ export const SalesHistoryPage = () => {
             return;
         }
         exportToCsv(`reporte_ventas_${toLocalDateKey(new Date())}.csv`, ventasFiltradas, [
-            { header: 'No. Factura', accessor: v => v.ventaId },
+            { header: 'No. Comprobante', accessor: v => v.ventaId },
             { header: 'Fecha', accessor: v => v.fechaVenta ? new Date(v.fechaVenta).toLocaleString('es-GT') : '' },
             { header: 'Cliente', accessor: v => v.clienteNombre || 'Consumidor Final' },
             { header: 'Vendedor', accessor: v => v.usuarioNombre || '' },
@@ -130,7 +130,7 @@ export const SalesHistoryPage = () => {
                         </div>
                         <div className="flex items-center gap-2 text-gray-500 text-sm font-medium">
                             <History size={14} />
-                            <span>Control detallado de transacciones y facturación</span>
+                            <span>Control detallado de transacciones y comprobantes</span>
                         </div>
                     </div>
 
@@ -139,7 +139,7 @@ export const SalesHistoryPage = () => {
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-brand-primary-400 transition-colors" size={18} />
                             <input
                                 type="text"
-                                placeholder="Buscar factura o cliente..."
+                                placeholder="Buscar comprobante o cliente..."
                                 className="w-full md:w-72 pl-12 pr-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-brand-primary-500/50 focus:bg-white/10 transition-all"
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
@@ -261,7 +261,7 @@ export const SalesHistoryPage = () => {
                 <div className="p-6 border-b border-white/5 bg-white/2 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <FileText className="text-brand-primary-400" size={20} />
-                        <h3 className="font-black text-white uppercase tracking-widest text-sm">Registros de Facturación</h3>
+                        <h3 className="font-black text-white uppercase tracking-widest text-sm">Registro de Ventas</h3>
                     </div>
                     <div className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest">
                         <span>{ventasFiltradas.length} Ventas Encontradas</span>
@@ -292,7 +292,7 @@ export const SalesHistoryPage = () => {
                         <table className="w-full text-left border-collapse">
                             <thead className="sticky top-0 z-10 bg-[#0f172a] border-b border-white/10">
                                 <tr>
-                                    <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest">Factura #</th>
+                                    <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest">Comprobante #</th>
                                     <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest text-center">Fecha</th>
                                     <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest">Cliente</th>
                                     <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest text-right">Monto</th>
@@ -354,15 +354,15 @@ export const SalesHistoryPage = () => {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex gap-2 justify-end">
-                                                <WarmTooltip label="Descargar Factura PDF">
+                                                <WarmTooltip label="Descargar comprobante PDF">
                                                     <button
                                                         onClick={async () => {
                                                             if (venta.ventaId) {
                                                                 try {
-                                                                    await descargarFactura(venta.ventaId);
-                                                                    toast.success('Factura descargada');
+                                                                    await descargarComprobante(venta.ventaId);
+                                                                    toast.success('Comprobante descargado');
                                                                 } catch (e) {
-                                                                    toast.error('Error al descargar factura');
+                                                                    toast.error('Error al descargar el comprobante');
                                                                 }
                                                             }
                                                         }}

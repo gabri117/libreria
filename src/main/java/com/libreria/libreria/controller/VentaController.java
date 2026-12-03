@@ -107,14 +107,14 @@ public class VentaController {
     }
 
     @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> descargarFacturaPdf(@PathVariable Integer id,
+    public ResponseEntity<byte[]> descargarComprobantePdf(@PathVariable Integer id,
             @AuthenticationPrincipal Usuario usuarioAutenticado) {
         verificarAcceso(ventaService.obtenerVentaPorId(id), usuarioAutenticado);
         byte[] pdfBytes = ventaService.generarReportePdf(id);
 
         org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
         headers.setContentType(org.springframework.http.MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", "factura_venta_" + id + ".pdf");
+        headers.setContentDispositionFormData("attachment", "comprobante_venta_" + id + ".pdf");
         headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
 
         return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
