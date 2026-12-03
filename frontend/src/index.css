@@ -258,6 +258,40 @@ main .text-gray-600 {
   border-color: var(--border-strong);
 }
 
+/* Acentos semánticos profundos en Modo Claro (contraste >= 4.5:1 sobre blanco, sin tonos neón) */
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-emerald-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-green-400 {
+  color: #047857;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-emerald-500\/10,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-emerald-500\/15,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-emerald-400\/10,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-green-500\/10 {
+  background-color: #ecfdf5;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-emerald-500\/20,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-emerald-500\/30,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-green-500\/20 {
+  border-color: #a7f3d0;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-red-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-rose-400 {
+  color: #b91c1c;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-amber-400 {
+  color: #b45309;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-brand-primary-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-sky-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-indigo-400 {
+  color: #0d56b8;
+}
+
 @media (prefers-color-scheme: light) {
   :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-white:not(button):not(a):not([class*="bg-brand-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-sky-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="from-brand-"]),
   :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-gray-100,
@@ -314,6 +348,39 @@ main .text-gray-600 {
   :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main button.bg-white\/5.text-slate-300 {
     color: var(--text-primary);
     border-color: var(--border-strong);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-emerald-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-green-400 {
+    color: #047857;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-emerald-500\/10,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-emerald-500\/15,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-emerald-400\/10,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-green-500\/10 {
+    background-color: #ecfdf5;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-emerald-500\/20,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-emerald-500\/30,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-green-500\/20 {
+    border-color: #a7f3d0;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-red-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-rose-400 {
+    color: #b91c1c;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-amber-400 {
+    color: #b45309;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-brand-primary-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-sky-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-indigo-400 {
+    color: #0d56b8;
   }
 }
 
