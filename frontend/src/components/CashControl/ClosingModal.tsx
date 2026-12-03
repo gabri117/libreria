@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Save, Calculator, AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import type { SesionCaja } from '../../types';
+import { HoldButton } from '../ui/HoldButton';
 
 interface ClosingModalProps {
     onCloseSesion: (monto: number) => Promise<void>;
@@ -15,8 +16,7 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
 
     if (!isOpen) return null;
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const ejecutarCierre = async () => {
         const valor = parseFloat(monto);
         if (isNaN(valor) || valor < 0) return;
 
@@ -26,6 +26,11 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
         } finally {
             setIsSubmitting(false);
         }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await ejecutarCierre();
     };
 
     const esperado = sesion?.montoFinalEsperado || 0;
@@ -139,23 +144,17 @@ export const ClosingModal = ({ onCloseSesion, isOpen, onCancel, sesion }: Closin
                             >
                                 Cancelar
                             </button>
-                            <button
-                                type="submit"
+                            <HoldButton
+                                onConfirm={ejecutarCierre}
                                 disabled={isSubmitting || !monto}
-                                className="
-                                    flex-[2] bg-gradient-to-r from-slate-900 to-slate-800 text-white font-black py-5 rounded-2xl
-                                    hover:from-red-600 hover:to-red-500 active:scale-[0.98] transition-all duration-500 
-                                    shadow-2xl shadow-black/40 uppercase tracking-[0.2em] text-xs
-                                    disabled:from-white/5 disabled:to-white/5 disabled:text-gray-700 disabled:shadow-none disabled:cursor-not-allowed
-                                    flex justify-center items-center gap-3 border border-white/5
-                                "
-                            >
-                                {isSubmitting ? (
-                                    <><div className="w-5 h-5 border-3 border-white/20 border-t-white rounded-full animate-spin" /> Procesando...</>
-                                ) : (
-                                    <><Save size={20} className="opacity-60" /> Cerrar Caja</>
-                                )}
-                            </button>
+                                loading={isSubmitting}
+                                label="Mantén para Cerrar Caja"
+                                holdingLabel="Cerrando turno..."
+                                loadingLabel="Procesando..."
+                                icon={<Save size={18} />}
+                                variant="danger"
+                                className="flex-[2] py-5 rounded-2xl font-black uppercase tracking-[0.15em] text-xs shadow-xl"
+                            />
                         </div>
                     </form>
                 </div>
