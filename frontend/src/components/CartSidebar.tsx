@@ -1,48 +1,107 @@
 import { useState } from 'react';
-import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Loader2 } from 'lucide-react';
+import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Banknote, Layers, FileText, Tag, Printer } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { redondear } from '../utils/money';
+import { getApiErrorMessage } from '../utils/apiError';
+import { imprimirTicket } from '../utils/ticket';
 import { ClientSelector } from './ClientSelector';
-import { crearVenta, descargarFactura } from '../services/ventaService';
+import { crearVenta, descargarComprobante } from '../services/ventaService';
 import { toast } from 'react-hot-toast';
 import { useSession } from '../context/SessionContext';
-import type { VentaDTO, DetalleVentaDTO } from '../types';
-import { FileText } from 'lucide-react';
+import type { VentaDTO, DetalleVentaDTO, MetodoPago } from '../types';
+import { RubberSegment } from './ui/RubberSegment';
+import { StatusMark, type StatusMarkState } from './ui/StatusMark';
 
-export const CartSidebar = () => {
-    const { items, totalVenta, eliminarProducto, actualizarCantidad, limpiarCarrito, clienteSeleccionado } = useCart();
+interface CartSidebarProps {
+    onSaleCompleted?: () => void;
+}
+
+const METODOS_PAGO = [
+    { value: 'Efectivo' as MetodoPago, label: 'Efectivo', icon: <Banknote size={14} /> },
+    { value: 'Tarjeta' as MetodoPago, label: 'Tarjeta', icon: <CreditCard size={14} /> },
+    { value: 'Mixto' as MetodoPago, label: 'Mixto', icon: <Layers size={14} /> },
+];
+
+export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
+    const {
+        items,
+        subtotalBruto,
+        totalDescuento,
+        totalVenta,
+        eliminarProducto,
+        actualizarCantidad,
+        actualizarDescuento,
+        limpiarCarrito,
+        clienteSeleccionado
+    } = useCart();
     const { sesionActiva } = useSession();
     const [loading, setLoading] = useState(false);
+    const [saleStatus, setSaleStatus] = useState<StatusMarkState>('idle');
+    const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo');
+    const [efectivoRecibido, setEfectivoRecibido] = useState<string>('');
+    const [efectivoMixto, setEfectivoMixto] = useState<string>('');
+
+    const montoRecibidoNum = efectivoRecibido.trim() === '' ? null : Number(efectivoRecibido);
+    const cambio = montoRecibidoNum !== null && Number.isFinite(montoRecibidoNum)
+        ? redondear(montoRecibidoNum - totalVenta)
+        : null;
+    const efectivoInsuficiente = metodoPago === 'Efectivo' && montoRecibidoNum !== null && montoRecibidoNum < totalVenta;
+
+    // Pago Mixto: parte en efectivo (entra a caja) y el resto con tarjeta
+    const efectivoMixtoNum = efectivoMixto.trim() === '' ? null : redondear(Number(efectivoMixto));
+    const mixtoInvalido = metodoPago === 'Mixto' && (
+        efectivoMixtoNum === null || !Number.isFinite(efectivoMixtoNum)
+        || efectivoMixtoNum <= 0 || efectivoMixtoNum >= totalVenta
+    );
+    const tarjetaMixto = efectivoMixtoNum !== null && Number.isFinite(efectivoMixtoNum)
+        ? redondear(totalVenta - efectivoMixtoNum)
+        : null;
 
     const handleProcesarVenta = async () => {
-        if (!clienteSeleccionado) {
-            toast.error('Debes seleccionar un cliente');
-            return;
-        }
-
         if (!sesionActiva) {
             toast.error('No hay una sesión de caja activa');
             return;
         }
 
+        if (efectivoInsuficiente) {
+            toast.error('El monto recibido en efectivo es menor al total');
+            return;
+        }
+
+        if (mixtoInvalido) {
+            toast.error('En pago Mixto indica cuánto se paga en efectivo (mayor a 0 y menor al total)');
+            return;
+        }
+
         setLoading(true);
+        setSaleStatus('loading');
         try {
             const detalles: DetalleVentaDTO[] = items.map(item => ({
                 productoId: item.productoId,
                 cantidad: item.cantidad,
-                descuento: 0,
+                descuento: item.descuento,
                 precioUnitario: item.precioAplicado
             }));
 
             const ventaPayload: VentaDTO = {
-                clienteId: clienteSeleccionado.clienteId,
-                usuarioId: sesionActiva.usuarioAperturaId, // Use the user who opened the session
+                clienteId: clienteSeleccionado?.clienteId, // vacío = Consumidor Final
+                usuarioId: sesionActiva.usuarioAperturaId,
                 sesionId: sesionActiva.sesionId,
-                metodoPago: 'Efectivo',
+                metodoPago,
+                montoEfectivo: metodoPago === 'Mixto' ? efectivoMixtoNum ?? undefined : undefined,
                 detalles
             };
 
             const nuevaVenta = await crearVenta(ventaPayload);
+            // Se guarda antes de limpiar el formulario para poder imprimir el vuelto en el ticket
+            const recibidoParaTicket = metodoPago === 'Efectivo' ? montoRecibidoNum : null;
+            setSaleStatus('success');
+            window.setTimeout(() => setSaleStatus('idle'), 1200);
             limpiarCarrito();
+            setEfectivoRecibido('');
+            setEfectivoMixto('');
+            setMetodoPago('Efectivo');
+            onSaleCompleted?.();
 
             toast.custom((t) => (
                 <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full glass-panel border border-brand-primary-500/30 shadow-2xl rounded-2xl pointer-events-auto flex overflow-hidden`}>
@@ -58,7 +117,7 @@ export const CartSidebar = () => {
                                     ¡Venta Exitosa!
                                 </p>
                                 <p className="mt-1 text-xs font-bold text-gray-400">
-                                    Factura #{nuevaVenta.ventaId} generada
+                                    Comprobante #{nuevaVenta.ventaId} generado
                                 </p>
                                 <div className="mt-3 flex items-center gap-2">
                                     <span className="text-[10px] font-black text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-md uppercase tracking-tighter border border-emerald-400/20">
@@ -70,21 +129,35 @@ export const CartSidebar = () => {
                     </div>
                     <div className="flex flex-col border-l border-white/5 bg-white/5">
                         <button
+                            onClick={() => {
+                                toast.dismiss(t.id);
+                                try {
+                                    imprimirTicket(nuevaVenta, { efectivoRecibido: recibidoParaTicket });
+                                } catch {
+                                    toast.error('No se pudo imprimir el ticket');
+                                }
+                            }}
+                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-white bg-brand-primary-600/80 hover:bg-brand-primary-500 transition-all uppercase tracking-widest gap-2"
+                        >
+                            <Printer size={18} />
+                            Ticket
+                        </button>
+                        <button
                             onClick={async () => {
                                 if (nuevaVenta.ventaId) {
                                     toast.dismiss(t.id);
                                     try {
-                                        await descargarFactura(nuevaVenta.ventaId);
-                                        toast.success('Factura descargada', { style: { background: '#1e293b', color: '#fff' } });
-                                    } catch (e) {
-                                        toast.error('Error al descargar factura');
+                                        await descargarComprobante(nuevaVenta.ventaId);
+                                        toast.success('Comprobante descargado', { style: { background: '#1e293b', color: '#fff' } });
+                                    } catch {
+                                        toast.error('Error al descargar el comprobante');
                                     }
                                 }
                             }}
-                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2"
+                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2 border-t border-white/5"
                         >
                             <FileText size={18} />
-                            Factura
+                            PDF
                         </button>
                         <button
                             onClick={() => toast.dismiss(t.id)}
@@ -94,11 +167,13 @@ export const CartSidebar = () => {
                         </button>
                     </div>
                 </div>
-            ), { duration: 6000 });
+            ), { duration: 10000 });
 
         } catch (error) {
             console.error(error);
-            toast.error('Error al procesar la venta');
+            setSaleStatus('error');
+            window.setTimeout(() => setSaleStatus('idle'), 1500);
+            toast.error(getApiErrorMessage(error, 'Error al procesar la venta'));
         } finally {
             setLoading(false);
         }
@@ -217,6 +292,24 @@ export const CartSidebar = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Descuento por ítem */}
+                        <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between gap-2 relative z-10">
+                            <span className="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                                <Tag size={12} />
+                                Descuento (Q)
+                            </span>
+                            <input
+                                type="number"
+                                min={0}
+                                max={Number((item.precioAplicado * item.cantidad).toFixed(2))}
+                                step="0.50"
+                                value={item.descuento === 0 ? '' : item.descuento}
+                                placeholder="0.00"
+                                onChange={(e) => actualizarDescuento(item.productoId, Number(e.target.value || 0))}
+                                className="w-24 px-2.5 py-1 text-right text-xs font-bold bg-white/5 border border-white/10 rounded-lg text-emerald-400 placeholder-gray-600 focus:outline-none focus:border-brand-primary-500/50"
+                            />
+                        </div>
                         {/* Background subtle glow */}
                         <div className="absolute top-0 right-0 w-24 h-24 bg-brand-primary-500/5 blur-2xl rounded-full z-0 pointer-events-none"></div>
                     </div>
@@ -224,17 +317,87 @@ export const CartSidebar = () => {
             </div>
 
             {/* Footer / Totals */}
-            <div className="p-8 glass-panel border-t border-white/10 mt-auto bg-slate-900/40 relative">
-                <div className="space-y-3 mb-8 text-xs font-bold uppercase tracking-widest text-gray-400">
+            <div className="p-6 glass-panel border-t border-white/10 mt-auto bg-slate-900/40 relative space-y-5">
+                {/* Selector de Método de Pago (RubberSegment) */}
+                <div>
+                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Método de Pago</p>
+                    <RubberSegment
+                        options={METODOS_PAGO}
+                        value={metodoPago}
+                        onChange={setMetodoPago}
+                        size="sm"
+                    />
+                </div>
+
+                {/* Desglose de pago Mixto */}
+                {metodoPago === 'Mixto' && (
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <label htmlFor="efectivo-mixto" className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
+                                Parte en efectivo (Q)
+                            </label>
+                            <input
+                                id="efectivo-mixto"
+                                type="number"
+                                min={0}
+                                step="0.50"
+                                placeholder="0.00"
+                                value={efectivoMixto}
+                                onChange={(e) => setEfectivoMixto(e.target.value)}
+                                className="w-32 px-3 py-1.5 text-right text-sm font-black bg-slate-900/70 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-brand-primary-500/50"
+                            />
+                        </div>
+                        {tarjetaMixto !== null && (
+                            <div className="flex justify-between items-center text-xs font-black pt-1 border-t border-white/5">
+                                <span className="uppercase tracking-wider text-gray-400">Con tarjeta</span>
+                                <span className={mixtoInvalido ? 'text-red-400 text-base' : 'text-emerald-400 text-base'}>
+                                    Q{tarjetaMixto.toFixed(2)}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Cálculo de Vuelto (solo Efectivo) */}
+                {metodoPago === 'Efectivo' && (
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
+                                Efectivo recibido (Q)
+                            </label>
+                            <input
+                                type="number"
+                                min={0}
+                                step="0.50"
+                                placeholder={totalVenta.toFixed(2)}
+                                value={efectivoRecibido}
+                                onChange={(e) => setEfectivoRecibido(e.target.value)}
+                                className="w-32 px-3 py-1.5 text-right text-sm font-black bg-slate-900/70 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-brand-primary-500/50"
+                            />
+                        </div>
+                        {cambio !== null && (
+                            <div className="flex justify-between items-center text-xs font-black pt-1 border-t border-white/5">
+                                <span className="uppercase tracking-wider text-gray-400">
+                                    {cambio >= 0 ? 'Vuelto / Cambio' : 'Faltante'}
+                                </span>
+                                <span className={cambio >= 0 ? 'text-emerald-400 text-base' : 'text-red-400 text-base'}>
+                                    Q{Math.abs(cambio).toFixed(2)}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                <div className="space-y-2 text-xs font-bold uppercase tracking-widest text-gray-400">
                     <div className="flex justify-between">
                         <span>Subtotal</span>
-                        <span className="text-white">Q{totalVenta.toFixed(2)}</span>
+                        <span className="text-white">Q{subtotalBruto.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                        <span>Promoción</span>
-                        <span className="text-emerald-400">- Q0.00</span>
+                        <span>Descuentos</span>
+                        <span className="text-emerald-400">- Q{totalDescuento.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between text-2xl font-black text-white pt-6 border-t border-white/5 mt-4 tracking-tighter normal-case">
+                    <div className="flex justify-between text-2xl font-black text-white pt-4 border-t border-white/5 tracking-tighter normal-case">
                         <span>Total</span>
                         <span className="text-brand-primary-400">Q{totalVenta.toFixed(2)}</span>
                     </div>
@@ -242,17 +405,17 @@ export const CartSidebar = () => {
 
                 <button
                     onClick={handleProcesarVenta}
-                    disabled={loading || items.length === 0}
+                    disabled={loading || items.length === 0 || efectivoInsuficiente || mixtoInvalido}
                     className="
-                        w-full py-5 bg-gradient-to-r from-brand-primary-600 to-brand-primary-500 text-white rounded-2xl font-black 
+                        w-full py-4 bg-gradient-to-r from-brand-primary-600 to-brand-primary-500 text-white rounded-2xl font-black 
                         shadow-2xl shadow-brand-primary-600/20 uppercase tracking-[0.15em] text-xs
                         hover:from-brand-primary-500 hover:to-brand-primary-400
-                        active:scale-[0.98] transition-all duration-500 flex items-center justify-center gap-3
+                        active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-3
                         disabled:from-white/5 disabled:to-white/5 disabled:text-gray-600 disabled:shadow-none disabled:cursor-not-allowed
                      border border-brand-primary-400/20"
                 >
-                    {loading ? <Loader2 className="animate-spin" size={20} strokeWidth={3} /> : <CreditCard size={20} strokeWidth={2.5} />}
-                    {loading ? 'Procesando Venta...' : 'Ejecutar Venta'}
+                    <StatusMark state={saleStatus} size={20} />
+                    {loading ? 'Procesando Venta...' : saleStatus === 'success' ? '¡Venta Completada!' : 'Ejecutar Venta'}
                 </button>
             </div>
             {/* Corner Decorative Element */}

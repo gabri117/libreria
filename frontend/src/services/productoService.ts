@@ -1,9 +1,33 @@
 import axiosClient from '../api/axiosClient';
 import type { Producto, ProductoFormData, Categoria, Ubicacion } from '../types';
 
+interface ProductoApiDTO {
+    productoId: number;
+    nombre: string;
+    sku: string;
+    precioVenta: number;
+    precioMayorista: number;
+    precioCosto: number;
+    cantidadStock: number;
+    categoriaId: number;
+    categoriaNombre?: string;
+    ubicacionId: number;
+    ubicacionNombre?: string;
+    descripcion?: string;
+    activo?: boolean;
+}
+
 // Aux para mapear DTO plano a objeto Producto anidado
-const mapProducto = (data: any): Producto => ({
-    ...data,
+const mapProducto = (data: ProductoApiDTO): Producto => ({
+    productoId: data.productoId,
+    nombre: data.nombre,
+    sku: data.sku,
+    precioVenta: data.precioVenta,
+    precioMayorista: data.precioMayorista,
+    precioCosto: data.precioCosto,
+    cantidadStock: data.cantidadStock,
+    descripcion: data.descripcion,
+    activo: data.activo,
     categoria: {
         categoriaId: data.categoriaId,
         nombre: data.categoriaNombre || 'Sin Categoría'
@@ -11,18 +35,18 @@ const mapProducto = (data: any): Producto => ({
     ubicacion: {
         ubicacionId: data.ubicacionId,
         nombreCorto: data.ubicacionNombre || 'Sin Ubicación',
-        descripcion: '' // No viene en el DTO simplificado
+        descripcion: ''
     }
 });
 
 // Productos
 export const obtenerProductos = async (): Promise<Producto[]> => {
-    const response = await axiosClient.get<any[]>('/productos');
+    const response = await axiosClient.get<ProductoApiDTO[]>('/productos');
     return response.data.map(mapProducto);
 };
 
 export const obtenerProductoPorId = async (id: number): Promise<Producto> => {
-    const response = await axiosClient.get<any>(`/productos/${id}`);
+    const response = await axiosClient.get<ProductoApiDTO>(`/productos/${id}`);
     return mapProducto(response.data);
 };
 
@@ -38,7 +62,7 @@ export const crearProducto = async (producto: ProductoFormData): Promise<Product
         ubicacionId: producto.ubicacionId,
         descripcion: producto.descripcion
     };
-    const response = await axiosClient.post<any>('/productos', payload);
+    const response = await axiosClient.post<ProductoApiDTO>('/productos', payload);
     return mapProducto(response.data);
 };
 
@@ -54,7 +78,7 @@ export const actualizarProducto = async (id: number, producto: ProductoFormData)
         ubicacionId: producto.ubicacionId,
         descripcion: producto.descripcion
     };
-    const response = await axiosClient.put<any>(`/productos/${id}`, payload);
+    const response = await axiosClient.put<ProductoApiDTO>(`/productos/${id}`, payload);
     return mapProducto(response.data);
 };
 

@@ -3,14 +3,19 @@ import {
     Search, Filter, Eye, XCircle, Loader2, ChevronDown,
     Calendar, CreditCard, User, History, RefreshCcw,
     FileText, ShoppingBag, DollarSign, Tag, CheckCircle2,
-    ArrowRight
+    ArrowRight, Download,
+    Printer,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { filtrarVentas, obtenerVentas, descargarFactura } from '../services/ventaService';
+import { filtrarVentas, obtenerVentas, descargarComprobante } from '../services/ventaService';
+import { imprimirTicket } from '../utils/ticket';
 import type { VentaDTO, FiltrosVenta, MetodoPago, EstadoVenta } from '../types';
 import { SaleDetailModal } from '../components/Sales/SaleDetailModal';
 import { VoidSaleModal } from '../components/Sales/VoidSaleModal';
 import { useAuth } from '../context/AuthContext';
+import { exportToCsv } from '../utils/csvExport';
+import { toLocalDateKey } from '../utils/dateUtils';
+import { WarmTooltip } from '../components/ui/WarmTooltip';
 
 export const SalesHistoryPage = () => {
     const [ventas, setVentas] = useState<VentaDTO[]>([]);
@@ -51,12 +56,8 @@ export const SalesHistoryPage = () => {
             setLoading(true);
             const filtrosLimpios: FiltrosVenta = {};
 
-            if (filtros.fechaInicio) filtrosLimpios.fechaInicio = new Date(filtros.fechaInicio).toISOString();
-            if (filtros.fechaFin) {
-                const fechaFin = new Date(filtros.fechaFin);
-                fechaFin.setHours(23, 59, 59, 999);
-                filtrosLimpios.fechaFin = fechaFin.toISOString();
-            }
+            if (filtros.fechaInicio) filtrosLimpios.fechaInicio = `${filtros.fechaInicio}T00:00:00`;
+            if (filtros.fechaFin) filtrosLimpios.fechaFin = `${filtros.fechaFin}T23:59:59`;
             if (filtros.clienteId) filtrosLimpios.clienteId = filtros.clienteId;
             if (filtros.metodoPago) filtrosLimpios.metodoPago = filtros.metodoPago;
             if (filtros.estado) filtrosLimpios.estado = filtros.estado;
@@ -97,6 +98,24 @@ export const SalesHistoryPage = () => {
         setSaleToVoid(null);
     };
 
+    const handleExportarCsv = () => {
+        if (ventasFiltradas.length === 0) {
+            toast.error('No hay ventas para exportar');
+            return;
+        }
+        exportToCsv(`reporte_ventas_${toLocalDateKey(new Date())}.csv`, ventasFiltradas, [
+            { header: 'No. Comprobante', accessor: v => v.ventaId },
+            { header: 'Fecha', accessor: v => v.fechaVenta ? new Date(v.fechaVenta).toLocaleString('es-GT') : '' },
+            { header: 'Cliente', accessor: v => v.clienteNombre || 'Consumidor Final' },
+            { header: 'Vendedor', accessor: v => v.usuarioNombre || '' },
+            { header: 'Método de Pago', accessor: v => v.metodoPago },
+            { header: 'Estado', accessor: v => v.estado || 'Completada' },
+            { header: 'Total (Q)', accessor: v => Number(v.montoTotal || 0).toFixed(2) },
+            { header: 'Motivo Anulación', accessor: v => v.motivoAnulacion || '' },
+        ]);
+        toast.success('Reporte de ventas exportado a CSV');
+    };
+
     const isAdmin = user?.rol === 'Administrador';
 
     return (
@@ -113,7 +132,7 @@ export const SalesHistoryPage = () => {
                         </div>
                         <div className="flex items-center gap-2 text-gray-500 text-sm font-medium">
                             <History size={14} />
-                            <span>Control detallado de transacciones y facturación</span>
+                            <span>Control detallado de transacciones y comprobantes</span>
                         </div>
                     </div>
 
@@ -122,7 +141,7 @@ export const SalesHistoryPage = () => {
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-brand-primary-400 transition-colors" size={18} />
                             <input
                                 type="text"
-                                placeholder="Buscar factura o cliente..."
+                                placeholder="Buscar comprobante o cliente..."
                                 className="w-full md:w-72 pl-12 pr-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-brand-primary-500/50 focus:bg-white/10 transition-all"
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
@@ -139,6 +158,15 @@ export const SalesHistoryPage = () => {
                             <Filter size={18} />
                             <span>Filtros</span>
                             <ChevronDown size={14} className={`transition-transform duration-300 ${showFilters ? 'rotate-180' : ''}`} />
+                        </button>
+
+                        <button
+                            onClick={handleExportarCsv}
+                            className="flex items-center gap-2 px-5 py-3 bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/30 rounded-2xl font-bold text-sm transition-all active:scale-95"
+                            title="Exportar ventas filtradas a Excel/CSV"
+                        >
+                            <Download size={18} />
+                            <span>Exportar CSV</span>
                         </button>
 
                         <button
@@ -235,7 +263,7 @@ export const SalesHistoryPage = () => {
                 <div className="p-6 border-b border-white/5 bg-white/2 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <FileText className="text-brand-primary-400" size={20} />
-                        <h3 className="font-black text-white uppercase tracking-widest text-sm">Registros de Facturación</h3>
+                        <h3 className="font-black text-white uppercase tracking-widest text-sm">Registro de Ventas</h3>
                     </div>
                     <div className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest">
                         <span>{ventasFiltradas.length} Ventas Encontradas</span>
@@ -266,7 +294,7 @@ export const SalesHistoryPage = () => {
                         <table className="w-full text-left border-collapse">
                             <thead className="sticky top-0 z-10 bg-[#0f172a] border-b border-white/10">
                                 <tr>
-                                    <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest">Factura #</th>
+                                    <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest">Comprobante #</th>
                                     <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest text-center">Fecha</th>
                                     <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest">Cliente</th>
                                     <th className="px-6 py-5 text-[10px] font-black text-gray-500 uppercase tracking-widest text-right">Monto</th>
@@ -328,37 +356,54 @@ export const SalesHistoryPage = () => {
                                         </td>
                                         <td className="px-6 py-5">
                                             <div className="flex gap-2 justify-end">
-                                                <button
-                                                    onClick={async () => {
-                                                        if (venta.ventaId) {
-                                                            try {
-                                                                await descargarFactura(venta.ventaId);
-                                                                toast.success('Factura descargada');
-                                                            } catch (e) {
-                                                                toast.error('Error al descargar factura');
-                                                            }
-                                                        }
-                                                    }}
-                                                    className="p-2.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-xl transition-all active:scale-95 border border-emerald-500/20"
-                                                    title="Descargar Factura PDF"
-                                                >
-                                                    <FileText size={18} strokeWidth={2.5} />
-                                                </button>
-                                                <button
-                                                    onClick={() => setSelectedSale(venta)}
-                                                    className="p-2.5 bg-brand-primary-500/10 text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white rounded-xl transition-all active:scale-95 border border-brand-primary-500/20"
-                                                    title="Ver detalles detallados"
-                                                >
-                                                    <Eye size={18} strokeWidth={2.5} />
-                                                </button>
-                                                {isAdmin && venta.estado === 'Completada' && (
+                                                <WarmTooltip label="Descargar comprobante PDF">
                                                     <button
-                                                        onClick={() => setSaleToVoid(venta)}
-                                                        className="p-2.5 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-xl transition-all active:scale-95 border border-red-500/20"
-                                                        title="Anular venta del sistema"
+                                                        onClick={async () => {
+                                                            if (venta.ventaId) {
+                                                                try {
+                                                                    await descargarComprobante(venta.ventaId);
+                                                                    toast.success('Comprobante descargado');
+                                                                } catch {
+                                                                    toast.error('Error al descargar el comprobante');
+                                                                }
+                                                            }
+                                                        }}
+                                                        className="p-2.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-xl transition-all active:scale-95 border border-emerald-500/20"
                                                     >
-                                                        <XCircle size={18} strokeWidth={2.5} />
+                                                        <FileText size={18} strokeWidth={2.5} />
                                                     </button>
+                                                </WarmTooltip>
+                                                <WarmTooltip label="Imprimir ticket">
+                                                    <button
+                                                        onClick={() => {
+                                                            try {
+                                                                imprimirTicket(venta);
+                                                            } catch {
+                                                                toast.error('No se pudo imprimir el ticket');
+                                                            }
+                                                        }}
+                                                        className="p-2.5 bg-white/5 text-gray-300 hover:bg-gray-700 hover:text-white rounded-xl transition-all active:scale-95 border border-white/10"
+                                                    >
+                                                        <Printer size={18} strokeWidth={2.5} />
+                                                    </button>
+                                                </WarmTooltip>
+                                                <WarmTooltip label="Ver detalle">
+                                                    <button
+                                                        onClick={() => setSelectedSale(venta)}
+                                                        className="p-2.5 bg-brand-primary-500/10 text-brand-primary-400 hover:bg-brand-primary-600 hover:text-white rounded-xl transition-all active:scale-95 border border-brand-primary-500/20"
+                                                    >
+                                                        <Eye size={18} strokeWidth={2.5} />
+                                                    </button>
+                                                </WarmTooltip>
+                                                {isAdmin && venta.estado === 'Completada' && (
+                                                    <WarmTooltip label="Anular venta">
+                                                        <button
+                                                            onClick={() => setSaleToVoid(venta)}
+                                                            className="p-2.5 bg-red-500/10 text-red-400 hover:bg-red-600 hover:text-white rounded-xl transition-all active:scale-95 border border-red-500/20"
+                                                        >
+                                                            <XCircle size={18} strokeWidth={2.5} />
+                                                        </button>
+                                                    </WarmTooltip>
                                                 )}
                                             </div>
                                         </td>

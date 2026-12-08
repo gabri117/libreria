@@ -47,6 +47,9 @@ public class ClienteServiceImpl implements ClienteService {
     @Transactional
     public ClienteDTO save(ClienteDTO clienteDTO) {
         Cliente cliente = mapToEntity(clienteDTO);
+        // Crear siempre inserta un registro nuevo: se ignora cualquier id enviado por el cliente
+        // para que este endpoint no pueda sobrescribir un cliente existente.
+        cliente.setClienteId(null);
         cliente.setActivo(true); // Default active on create
         Cliente savedCliente = clienteRepository.save(cliente);
 

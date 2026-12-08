@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-primary-50: #f0f9ff;
-  --color-brand-primary-100: #e0f2fe;
-  --color-brand-primary-200: #bae6fd;
-  --color-brand-primary-300: #7dd3fc;
-  --color-brand-primary-400: #38bdf8;
-  --color-brand-primary-500: #0ea5e9;
-  /* Cyan/Sky Blue from logo */
-  --color-brand-primary-600: #0284c7;
-  --color-brand-primary-700: #0369a1;
-  --color-brand-primary-800: #075985;
-  --color-brand-primary-900: #0c4a6e;
+  /* Azul Cobalto / Cerúleo del logotipo de Librería María y José */
+  --color-brand-primary-50: #edf6fc;
+  --color-brand-primary-100: #d6eaf9;
+  --color-brand-primary-200: #b0d6f4;
+  --color-brand-primary-300: #7cb9ec;
+  --color-brand-primary-400: #2b8ce6;
+  --color-brand-primary-500: #0084c9;
+  --color-brand-primary-600: #0d56b8;
+  --color-brand-primary-700: #0a4394;
+  --color-brand-primary-800: #0b3778;
+  --color-brand-primary-900: #0c2b5c;
 
-  --color-brand-secondary-50: #f0f3ff;
-  --color-brand-secondary-100: #e0e7ff;
-  --color-brand-secondary-200: #c7d2fe;
-  --color-brand-secondary-300: #a5b4fc;
-  --color-brand-secondary-400: #818cf8;
-  --color-brand-secondary-500: #6366f1;
-  --color-brand-secondary-600: #4f46e5;
-  --color-brand-secondary-700: #4338ca;
-  --color-brand-secondary-800: #3730a3;
-  --color-brand-secondary-900: #312e81;
+  /* Turquesa / Cian luminoso del logotipo */
+  --color-brand-secondary-50: #ecfeff;
+  --color-brand-secondary-100: #cffafe;
+  --color-brand-secondary-200: #a5f3fc;
+  --color-brand-secondary-300: #67e8f9;
+  --color-brand-secondary-400: #22c3d6;
+  --color-brand-secondary-500: #1ab6c9;
+  --color-brand-secondary-600: #0e9eb8;
+  --color-brand-secondary-700: #0e7490;
+  --color-brand-secondary-800: #155e75;
+  --color-brand-secondary-900: #164e63;
 
   --animate-scale-in: scaleIn 0.3s ease-out;
 
@@ -39,39 +40,357 @@
   }
 }
 
-/* Custom base styles */
+/* =====================================================
+   Tokens Semánticos (Claro Profesional / Oscuro Refinado)
+   ===================================================== */
 :root {
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  color-scheme: dark;
+
+  /* Valores crudos por esquema */
+  --bg-canvas-light: #f4f7fb;
+  --bg-canvas-dark: #0b111e;
+
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #111a2e;
+
+  --bg-card-light: #f8fafc;
+  --bg-card-dark: #162238;
+
+  --bg-input-light: #ffffff;
+  --bg-input-dark: #0f172a;
+
+  --bg-subtle-light: #eef2f7;
+  --bg-subtle-dark: rgba(255, 255, 255, 0.06);
+
+  --border-subtle-light: #dbe4f0;
+  --border-subtle-dark: #1e2d4a;
+
+  --border-strong-light: #cbd5e1;
+  --border-strong-dark: #2c4166;
+
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f1f5f9;
+
+  --text-secondary-light: #334155;
+  --text-secondary-dark: #cbd5e1;
+
+  --text-muted-light: #475569;
+  --text-muted-dark: #94a3b8;
+
+  --accent-light: #0d56b8;
+  --accent-dark: #22c3d6;
+
+  --scrollbar-track-light: #e2e8f0;
+  --scrollbar-track-dark: #0b111e;
+
+  --scrollbar-thumb-light: #94a3b8;
+  --scrollbar-thumb-dark: #2c4166;
+
+  --shadow-surface-light: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-surface-dark: 0 8px 24px rgba(2, 6, 23, 0.45);
+
+  /* Fallback para navegadores sin light-dark() */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-card: var(--bg-card-light);
+  --bg-input: var(--bg-input-light);
+  --bg-subtle: var(--bg-subtle-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent-ui: var(--accent-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --shadow-surface: var(--shadow-surface-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-card: var(--bg-card-dark);
+    --bg-input: var(--bg-input-dark);
+    --bg-subtle: var(--bg-subtle-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent-ui: var(--accent-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --shadow-surface: var(--shadow-surface-dark);
+  }
+
+  /* Mapeo moderno con light-dark() sincronizado a color-scheme */
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-card: light-dark(var(--bg-card-light), var(--bg-card-dark));
+    --bg-input: light-dark(var(--bg-input-light), var(--bg-input-dark));
+    --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --accent-ui: light-dark(var(--accent-light), var(--accent-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  color-scheme: light dark;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --shadow-surface: var(--shadow-surface-dark);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --shadow-surface: var(--shadow-surface-light);
+  }
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #020617;
-  /* Slate 950 for base */
+  background-color: var(--bg-canvas);
+  accent-color: var(--accent-ui);
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-smoothing: grayscale;
-  background-color: #020617;
-  color: #f8fafc;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   min-height: 100vh;
 }
 
-/* Glassmorphism helper - Premium Dark Look */
+/* Superficies profesionales (sin blur excesivo para máxima legibilidad) */
 .glass-panel {
-  background: rgba(30, 41, 59, 0.4);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface);
 }
 
 .glass-card {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Contraste WCAG AA en modo oscuro: elevar grises muy apagados */
+main .text-gray-500,
+main .text-gray-600 {
+  color: var(--text-muted);
+}
+
+/* =====================================================
+   Adaptación automática de utilidades heredadas en Modo Claro
+   (el Navbar permanece en Azul Noche del logo para anclar la marca)
+   ===================================================== */
+:root:has(> head > meta[name="color-scheme"][content="light"]) main,
+:root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main {
+  color: var(--text-primary);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) {
+    --is-light-mode: 1;
+  }
+}
+
+/* Bloque compartido para modo claro explícito o por sistema */
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-white:not(button):not(a):not([class*="bg-brand-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-sky-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="from-brand-"]),
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-gray-100,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-gray-200,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-slate-200 {
+  color: var(--text-primary);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-gray-300,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-slate-300,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-gray-400 {
+  color: var(--text-secondary);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-white\/5,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-white\/10,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-white\/\[0\.02\],
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-white\/\[0\.03\] {
+  background-color: var(--bg-subtle);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-slate-900,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-slate-900\/40,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-slate-900\/60,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-slate-900\/70,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-slate-900\/80,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-\[\#0f172a\] {
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main :is(input, select, textarea) {
+  background-color: var(--bg-input);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main :is(input, select, textarea)::placeholder {
+  color: #64748b;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-white\/5,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-white\/10,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .divide-white\/5 > :not(:first-child) {
+  border-color: var(--border-subtle);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main button.bg-white\/5.text-white,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main button.bg-white\/5.text-slate-300 {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+/* Acentos semánticos profundos en Modo Claro (contraste >= 4.5:1 sobre blanco, sin tonos neón) */
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-emerald-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-green-400 {
+  color: #047857;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-emerald-500\/10,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-emerald-500\/15,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-emerald-400\/10,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .bg-green-500\/10 {
+  background-color: #ecfdf5;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-emerald-500\/20,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-emerald-500\/30,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .border-green-500\/20 {
+  border-color: #a7f3d0;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-red-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-rose-400 {
+  color: #b91c1c;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-amber-400 {
+  color: #b45309;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-brand-primary-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-sky-400,
+:root:has(> head > meta[name="color-scheme"][content="light"]) main .text-indigo-400 {
+  color: #0d56b8;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-white:not(button):not(a):not([class*="bg-brand-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-sky-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="from-brand-"]),
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-gray-100,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-gray-200,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-slate-200 {
+    color: var(--text-primary);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-gray-300,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-slate-300,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-gray-400 {
+    color: var(--text-secondary);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-white\/5,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-white\/10,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-white\/\[0\.02\],
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-white\/\[0\.03\] {
+    background-color: var(--bg-subtle);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-slate-900,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-slate-900\/40,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-slate-900\/60,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-slate-900\/70,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-slate-900\/80,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-\[\#0f172a\] {
+    background-color: var(--bg-input);
+    color: var(--text-primary);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main :is(input, select, textarea) {
+    background-color: var(--bg-input);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main :is(input, select, textarea)::placeholder {
+    color: #64748b;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main option {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-white\/5,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-white\/10,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .divide-white\/5 > :not(:first-child) {
+    border-color: var(--border-subtle);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main button.bg-white\/5.text-white,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main button.bg-white\/5.text-slate-300 {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-emerald-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-green-400 {
+    color: #047857;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-emerald-500\/10,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-emerald-500\/15,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-emerald-400\/10,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .bg-green-500\/10 {
+    background-color: #ecfdf5;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-emerald-500\/20,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-emerald-500\/30,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .border-green-500\/20 {
+    border-color: #a7f3d0;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-red-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-rose-400 {
+    color: #b91c1c;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-amber-400 {
+    color: #b45309;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-brand-primary-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-sky-400,
+  :root:not(:has(> head > meta[name="color-scheme"][content="dark"])) main .text-indigo-400 {
+    color: #0d56b8;
+  }
+}
+
+/* Soporte para Windows High Contrast / Forced Colors Mode */
+@media (forced-colors: active) {
+  .glass-panel,
+  .glass-card {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
 }
 
 /* Custom animations */
@@ -98,22 +417,21 @@ body {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-in-out;
+  animation: fadeIn 0.4s ease-in-out;
 }
 
 .animate-slide-up {
-  animation: slideUp 0.4s ease-out;
+  animation: slideUp 0.35s ease-out;
 }
 
 @keyframes bounceSlow {
-
   0%,
   100% {
     transform: translateY(0);
   }
 
   50% {
-    transform: translateY(-15px);
+    transform: translateY(-12px);
   }
 }
 
@@ -122,7 +440,6 @@ body {
 }
 
 @keyframes pulseSubtle {
-
   0%,
   100% {
     opacity: 0.1;
@@ -130,8 +447,8 @@ body {
   }
 
   50% {
-    opacity: 0.2;
-    transform: scale(1.1);
+    opacity: 0.18;
+    transform: scale(1.06);
   }
 }
 
@@ -139,34 +456,69 @@ body {
   animation: pulseSubtle 4s ease-in-out infinite;
 }
 
-/* Hide scrollbar for Chrome, Safari and Opera */
+/* Hide scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
-/* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
   -ms-overflow-style: none;
-  /* IE and Edge */
   scrollbar-width: none;
-  /* Firefox */
 }
 
-/* Modern Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Micro-interactions (CSS puro, GPU-accelerated, respetando prefers-reduced-motion) */
+@keyframes squishThumb {
+  0% { transform: scaleX(1) scaleY(1); }
+  45% { transform: scaleX(1.32) scaleY(0.84); }
+  100% { transform: scaleX(1) scaleY(1); }
 }
 
-::-webkit-scrollbar-track {
-  background: #020617;
+@keyframes checkDraw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
 }
 
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 10px;
+@keyframes microShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+.animate-squish-thumb {
+  animation: squishThumb 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: checkDraw 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-micro-shake {
+  animation: microShake 280ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Fallback de scrollbar solo para navegadores sin scrollbar-color estándar */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 10px;
+  }
 }

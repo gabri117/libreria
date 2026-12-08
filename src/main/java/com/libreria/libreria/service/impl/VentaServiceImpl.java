@@ -10,6 +10,7 @@ import com.libreria.libreria.model.enums.MetodoPago;
 import com.libreria.libreria.model.enums.TipoAccion;
 import com.libreria.libreria.repository.*;
 import com.libreria.libreria.service.AuditLogService;
+import com.libreria.libreria.service.FacturaPdfService;
 import com.libreria.libreria.service.VentaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,12 +25,16 @@ import java.util.stream.Collectors;
 @Service
 public class VentaServiceImpl implements VentaService {
 
+        private static final String CONSUMIDOR_FINAL = "Consumidor Final";
+
+
         private final VentaRepository ventaRepository;
         private final ProductoRepository productoRepository;
         private final ClienteRepository clienteRepository;
         private final UsuarioRepository usuarioRepository;
         private final SesionCajaRepository sesionCajaRepository;
         private final AuditLogService auditLogService;
+        private final FacturaPdfService facturaPdfService;
 
         @Autowired
         public VentaServiceImpl(VentaRepository ventaRepository,
@@ -37,33 +42,45 @@ public class VentaServiceImpl implements VentaService {
                         ClienteRepository clienteRepository,
                         UsuarioRepository usuarioRepository,
                         SesionCajaRepository sesionCajaRepository,
-                        AuditLogService auditLogService) {
+                        AuditLogService auditLogService,
+                        FacturaPdfService facturaPdfService) {
                 this.ventaRepository = ventaRepository;
                 this.productoRepository = productoRepository;
                 this.clienteRepository = clienteRepository;
                 this.usuarioRepository = usuarioRepository;
                 this.sesionCajaRepository = sesionCajaRepository;
                 this.auditLogService = auditLogService;
+                this.facturaPdfService = facturaPdfService;
         }
 
         @Override
         @Transactional
         public VentaDTO crearVenta(VentaDTO ventaDTO) {
                 // 1. Fetch Related Entities
-                Cliente cliente = clienteRepository.findById(ventaDTO.getClienteId())
-                                .orElseThrow(() -> new RuntimeException(
-                                                "Cliente no encontrado ID: " + ventaDTO.getClienteId()));
+                Cliente cliente = ventaDTO.getClienteId() != null
+                                ? clienteRepository.findById(ventaDTO.getClienteId())
+                                                .orElseThrow(() -> new RuntimeException(
+                                                                "Cliente no encontrado ID: " + ventaDTO.getClienteId()))
+                                : obtenerConsumidorFinal();
 
                 Usuario usuario = usuarioRepository.findById(ventaDTO.getUsuarioId())
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Usuario no encontrado ID: " + ventaDTO.getUsuarioId()));
 
-                SesionCaja sesion = sesionCajaRepository.findById(ventaDTO.getSesionId())
+                // Se bloquea la caja: una venta no puede colarse mientras la caja se está cerrando
+                SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(ventaDTO.getSesionId())
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Sesion no encontrada ID: " + ventaDTO.getSesionId()));
 
                 if (sesion.getEstado() != com.libreria.libreria.model.enums.EstadoSesion.Abierta) {
                         throw new RuntimeException("La sesión de caja no está abierta.");
+                }
+
+                // La venta solo puede registrarse en la caja que abrió el propio vendedor;
+                // el sesionId viene del cliente y no se puede confiar en él.
+                if (!sesion.getUsuarioApertura().getUsuarioId().equals(usuario.getUsuarioId())) {
+                        throw new org.springframework.security.access.AccessDeniedException(
+                                        "La caja indicada no pertenece al usuario que registra la venta.");
                 }
 
                 // 2. Initialize Venta
@@ -81,7 +98,11 @@ public class VentaServiceImpl implements VentaService {
                 BigDecimal montoTotalCalculado = BigDecimal.ZERO;
 
                 for (DetalleVentaDTO detDTO : ventaDTO.getDetalles()) {
-                        Producto producto = productoRepository.findById(detDTO.getProductoId())
+                        if (detDTO.getCantidad() == null || detDTO.getCantidad() <= 0) {
+                                throw new IllegalArgumentException("La cantidad del producto debe ser mayor a 0.");
+                        }
+
+                        Producto producto = productoRepository.findByIdForUpdate(detDTO.getProductoId())
                                         .orElseThrow(() -> new RuntimeException(
                                                         "Producto no encontrado ID: " + detDTO.getProductoId()));
 
@@ -97,16 +118,23 @@ public class VentaServiceImpl implements VentaService {
                         BigDecimal precioUnitario = determinarPrecio(producto, cliente.getNivelPrecioAsignado());
 
                         // C. Calculate Subtotal (Backend logic)
-                        BigDecimal subtotal = precioUnitario.multiply(BigDecimal.valueOf(detDTO.getCantidad()));
+                        BigDecimal subtotalBruto = precioUnitario.multiply(BigDecimal.valueOf(detDTO.getCantidad()));
 
-                        // Apply Manual Discount if any (assuming logic allows passing discount,
-                        // otherwise default 0)
+                        // Validate Manual Discount
                         BigDecimal descuento = detDTO.getDescuento() != null ? detDTO.getDescuento() : BigDecimal.ZERO;
-                        subtotal = subtotal.subtract(descuento);
+                        if (descuento.compareTo(BigDecimal.ZERO) < 0) {
+                                throw new IllegalArgumentException("El descuento no puede ser negativo.");
+                        }
+                        if (descuento.compareTo(subtotalBruto) > 0) {
+                                throw new IllegalArgumentException(
+                                                "El descuento no puede superar el subtotal para: "
+                                                                + producto.getNombre());
+                        }
+                        BigDecimal subtotal = subtotalBruto.subtract(descuento);
 
                         // D. Deduct Stock
                         producto.setCantidadStock(producto.getCantidadStock() - detDTO.getCantidad());
-                        productoRepository.save(producto); // Update stock immediately or let transaction handle it
+                        productoRepository.save(producto);
 
                         // E. Create Detalle Entity
                         DetalleVenta detalle = DetalleVenta.builder()
@@ -122,8 +150,10 @@ public class VentaServiceImpl implements VentaService {
                         montoTotalCalculado = montoTotalCalculado.add(subtotal);
                 }
 
-                // 4. Set Total and Save
+                // 4. Set Total, cash portion and Save
                 venta.setMontoTotal(montoTotalCalculado);
+                venta.setMontoEfectivo(calcularMontoEfectivo(ventaDTO.getMetodoPago(), montoTotalCalculado,
+                                ventaDTO.getMontoEfectivo()));
                 Venta savedVenta = ventaRepository.save(venta);
 
                 // Audit log
@@ -140,12 +170,16 @@ public class VentaServiceImpl implements VentaService {
         }
 
         @Override
-        public List<VentaDTO> listarVentas() {
-                List<Venta> ventas = ventaRepository.findAllByOrderByFechaVentaDesc();
+        @Transactional(readOnly = true)
+        public List<VentaDTO> listarVentas(Integer usuarioId) {
+                List<Venta> ventas = usuarioId == null
+                                ? ventaRepository.findAllByOrderByFechaVentaDesc()
+                                : ventaRepository.findByUsuario_UsuarioIdOrderByFechaVentaDesc(usuarioId);
                 return ventas.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 
         @Override
+        @Transactional(readOnly = true)
         public VentaDTO obtenerVentaPorId(Integer ventaId) {
                 Venta venta = ventaRepository.findById(ventaId)
                                 .orElseThrow(() -> new RuntimeException("Venta no encontrada ID: " + ventaId));
@@ -153,23 +187,34 @@ public class VentaServiceImpl implements VentaService {
         }
 
         @Override
+        @Transactional(readOnly = true)
         public List<VentaDTO> filtrarVentas(LocalDateTime fechaInicio, LocalDateTime fechaFin,
-                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado) {
+                        Integer clienteId, MetodoPago metodoPago, EstadoVenta estado, Integer usuarioId) {
                 List<Venta> ventas = ventaRepository.filtrarVentas(fechaInicio, fechaFin, clienteId, metodoPago,
-                                estado);
+                                estado, usuarioId);
                 return ventas.stream().map(this::mapToDTO).collect(Collectors.toList());
         }
 
         @Override
         @Transactional
         public VentaDTO anularVenta(Integer ventaId, Integer usuarioId, String motivo) {
-                // 1. Fetch Venta
-                Venta venta = ventaRepository.findById(ventaId)
+                if (motivo == null || motivo.isBlank()) {
+                        throw new IllegalArgumentException("Debes indicar el motivo de la anulación.");
+                }
+
+                // 1. Fetch Venta (con bloqueo para evitar dobles anulaciones)
+                Venta venta = ventaRepository.findByIdForUpdate(ventaId)
                                 .orElseThrow(() -> new RuntimeException("Venta no encontrada ID: " + ventaId));
 
                 // 2. Validate state
                 if (venta.getEstado() == EstadoVenta.Anulada) {
                         throw new RuntimeException("La venta ya está anulada.");
+                }
+                // Si la caja ya se cerró, anular cambiaría un cierre ya cuadrado sin dejar rastro en él.
+                if (venta.getSesion().getEstado() != com.libreria.libreria.model.enums.EstadoSesion.Abierta) {
+                        throw new com.libreria.libreria.exception.BusinessException(
+                                        "No se puede anular: la caja de esta venta ya fue cerrada. "
+                                                        + "Registra una devolución o un ajuste en la caja actual.");
                 }
 
                 // 3. Fetch Usuario
@@ -178,7 +223,10 @@ public class VentaServiceImpl implements VentaService {
 
                 // 4. Restore Stock
                 for (DetalleVenta detalle : venta.getDetalles()) {
-                        Producto producto = detalle.getProducto();
+                        Producto producto = productoRepository.findByIdForUpdate(detalle.getProducto().getProductoId())
+                                        .orElseThrow(() -> new RuntimeException(
+                                                        "Producto no encontrado ID: "
+                                                                        + detalle.getProducto().getProductoId()));
                         producto.setCantidadStock(producto.getCantidadStock() + detalle.getCantidad());
                         productoRepository.save(producto);
                 }
@@ -202,17 +250,49 @@ public class VentaServiceImpl implements VentaService {
                 return mapToDTO(ventaAnulada);
         }
 
+        private static BigDecimal precioOPublico(BigDecimal precio, Producto producto) {
+                return precio != null && precio.compareTo(BigDecimal.ZERO) > 0 ? precio : producto.getPrecioVenta();
+        }
+
         private BigDecimal determinarPrecio(Producto producto, NivelPrecio nivelPrecio) {
                 switch (nivelPrecio) {
+                        // Si el producto no tiene precio mayorista o de costo cargado (null o 0),
+                        // se cobra el precio público en lugar de vender a Q0.
                         case Mayorista:
-                                return producto.getPrecioMayorista();
+                                return precioOPublico(producto.getPrecioMayorista(), producto);
                         case Costo:
-                                // Caution: Usually 'Costo' is internal, but if business allows selling at cost:
-                                return producto.getPrecioCosto() != null ? producto.getPrecioCosto() : BigDecimal.ZERO;
+                                return precioOPublico(producto.getPrecioCosto(), producto);
                         case Publico:
                         default:
                                 return producto.getPrecioVenta();
                 }
+        }
+
+        private Cliente obtenerConsumidorFinal() {
+                return clienteRepository.findFirstByNombreCompletoIgnoreCaseOrderByClienteIdAsc(CONSUMIDOR_FINAL)
+                                .orElseGet(() -> clienteRepository.save(Cliente.builder()
+                                                .nombreCompleto(CONSUMIDOR_FINAL)
+                                                .nit("CF")
+                                                .build()));
+        }
+
+        /**
+         * Determina cuánto de la venta entró en efectivo a la caja.
+         * Efectivo = total, Tarjeta = 0, Mixto = monto indicado (debe estar entre 0 y el total, exclusivo).
+         */
+        static BigDecimal calcularMontoEfectivo(MetodoPago metodoPago, BigDecimal total, BigDecimal montoEfectivo) {
+                if (metodoPago == MetodoPago.Efectivo) {
+                        return total;
+                }
+                if (metodoPago == MetodoPago.Tarjeta) {
+                        return BigDecimal.ZERO;
+                }
+                if (montoEfectivo == null || montoEfectivo.compareTo(BigDecimal.ZERO) <= 0
+                                || montoEfectivo.compareTo(total) >= 0) {
+                        throw new IllegalArgumentException(
+                                        "En pago Mixto el monto en efectivo debe ser mayor a 0 y menor al total de la venta.");
+                }
+                return montoEfectivo.setScale(2, java.math.RoundingMode.HALF_UP);
         }
 
         private VentaDTO mapToDTO(Venta venta) {
@@ -238,6 +318,7 @@ public class VentaServiceImpl implements VentaService {
                                 .fechaVenta(venta.getFechaVenta())
                                 .montoTotal(venta.getMontoTotal())
                                 .metodoPago(venta.getMetodoPago())
+                                .montoEfectivo(venta.getMontoEfectivo())
                                 .estado(venta.getEstado())
                                 .motivoAnulacion(venta.getMotivoAnulacion())
                                 .fechaAnulacion(venta.getFechaAnulacion())
@@ -312,187 +393,10 @@ public class VentaServiceImpl implements VentaService {
         }
 
         @Override
+        @Transactional(readOnly = true)
         public byte[] generarReportePdf(Integer ventaId) {
                 Venta venta = ventaRepository.findById(ventaId)
                                 .orElseThrow(() -> new RuntimeException("Venta no encontrada ID: " + ventaId));
-
-                try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-                        com.lowagie.text.Document document = new com.lowagie.text.Document(
-                                        com.lowagie.text.PageSize.A4);
-                        com.lowagie.text.pdf.PdfWriter.getInstance(document, out);
-                        document.open();
-
-                        // Brand Colors
-                        java.awt.Color brandColor = new java.awt.Color(14, 165, 233); // #0ea5e9
-                        java.awt.Color lightGray = new java.awt.Color(241, 245, 249);
-
-                        // Fonts
-                        com.lowagie.text.Font fontTitle = com.lowagie.text.FontFactory
-                                        .getFont(com.lowagie.text.FontFactory.HELVETICA_BOLD, 22, brandColor);
-                        com.lowagie.text.Font fontSubTitle = com.lowagie.text.FontFactory.getFont(
-                                        com.lowagie.text.FontFactory.HELVETICA_BOLD, 14, java.awt.Color.DARK_GRAY);
-                        com.lowagie.text.Font fontHeader = com.lowagie.text.FontFactory
-                                        .getFont(com.lowagie.text.FontFactory.HELVETICA_BOLD, 11, java.awt.Color.WHITE);
-                        com.lowagie.text.Font fontNormal = com.lowagie.text.FontFactory
-                                        .getFont(com.lowagie.text.FontFactory.HELVETICA, 10, java.awt.Color.BLACK);
-                        com.lowagie.text.Font fontBold = com.lowagie.text.FontFactory
-                                        .getFont(com.lowagie.text.FontFactory.HELVETICA_BOLD, 10, java.awt.Color.BLACK);
-
-                        // Header Table (Logo and Invoice Info)
-                        com.lowagie.text.pdf.PdfPTable headerTable = new com.lowagie.text.pdf.PdfPTable(2);
-                        headerTable.setWidthPercentage(100);
-                        headerTable.setSpacingAfter(20);
-
-                        // Try to add Logo
-                        try {
-                                // Try absolute path resolution
-                                String userDir = System.getProperty("user.dir");
-                                // If running from root standard spring boot directory
-                                java.nio.file.Path logoPath = java.nio.file.Paths.get(userDir, "frontend", "public",
-                                                "logo.png");
-
-                                if (!java.nio.file.Files.exists(logoPath)) {
-                                        // Fallback for some IDE configs
-                                        logoPath = java.nio.file.Paths.get(userDir, "src", "main", "resources",
-                                                        "static", "logo.png");
-                                }
-
-                                if (java.nio.file.Files.exists(logoPath)) {
-                                        com.lowagie.text.Image logo = com.lowagie.text.Image
-                                                        .getInstance(logoPath.toAbsolutePath().toString());
-                                        logo.scaleToFit(120, 60);
-                                        com.lowagie.text.pdf.PdfPCell logoCell = new com.lowagie.text.pdf.PdfPCell(
-                                                        logo);
-                                        logoCell.setBorder(com.lowagie.text.Rectangle.NO_BORDER);
-                                        headerTable.addCell(logoCell);
-                                } else {
-                                        throw new java.io.FileNotFoundException("Logo not found at " + logoPath);
-                                }
-                        } catch (Exception e) {
-                                com.lowagie.text.pdf.PdfPCell titleCell = new com.lowagie.text.pdf.PdfPCell(
-                                                new com.lowagie.text.Phrase("LIBRERIA MARÍA Y JOSÉ", fontTitle));
-                                titleCell.setBorder(com.lowagie.text.Rectangle.NO_BORDER);
-                                headerTable.addCell(titleCell);
-                        }
-
-                        com.lowagie.text.pdf.PdfPCell infoCell = new com.lowagie.text.pdf.PdfPCell();
-                        infoCell.setBorder(com.lowagie.text.Rectangle.NO_BORDER);
-                        infoCell.setHorizontalAlignment(com.lowagie.text.Element.ALIGN_RIGHT);
-                        infoCell.addElement(new com.lowagie.text.Paragraph("FACTURA DE VENTA", fontSubTitle));
-                        infoCell.addElement(new com.lowagie.text.Paragraph("No. de Factura: #" + venta.getVentaId(),
-                                        fontBold));
-                        infoCell.addElement(
-                                        new com.lowagie.text.Paragraph(
-                                                        "Fecha: " + venta.getFechaVenta()
-                                                                        .format(java.time.format.DateTimeFormatter
-                                                                                        .ofPattern("dd/MM/yyyy HH:mm")),
-                                                        fontNormal));
-                        headerTable.addCell(infoCell);
-
-                        document.add(headerTable);
-
-                        // Horizontal Line
-                        com.lowagie.text.pdf.draw.LineSeparator line = new com.lowagie.text.pdf.draw.LineSeparator();
-                        line.setLineColor(brandColor);
-                        document.add(line);
-                        document.add(new com.lowagie.text.Paragraph(" ")); // Spacer
-
-                        // Client and Info
-                        document.add(new com.lowagie.text.Paragraph("DATOS DEL CLIENTE", fontBold));
-                        document.add(new com.lowagie.text.Paragraph("Nombre: " + venta.getCliente().getNombreCompleto(),
-                                        fontNormal));
-                        document.add(new com.lowagie.text.Paragraph("NIT: "
-                                        + (venta.getCliente().getNit() != null ? venta.getCliente().getNit() : "C/F"),
-                                        fontNormal));
-                        document.add(new com.lowagie.text.Paragraph(" "));
-
-                        document.add(new com.lowagie.text.Paragraph("DATOS DE LA VENTA", fontBold));
-                        document.add(new com.lowagie.text.Paragraph(
-                                        "Vendedor: " + venta.getUsuario().getNombreCompleto(), fontNormal));
-                        document.add(new com.lowagie.text.Paragraph("Método de Pago: " + venta.getMetodoPago(),
-                                        fontNormal));
-                        document.add(new com.lowagie.text.Paragraph(" "));
-
-                        // Table
-                        com.lowagie.text.pdf.PdfPTable table = new com.lowagie.text.pdf.PdfPTable(4);
-                        table.setWidthPercentage(100);
-                        table.setWidths(new float[] { 5, 1, 2, 2 });
-                        table.setSpacingBefore(10);
-
-                        // Table Headers
-                        addTableHeader(table, "Producto", fontHeader, brandColor);
-                        addTableHeader(table, "Cant.", fontHeader, brandColor);
-                        addTableHeader(table, "Precio U.", fontHeader, brandColor);
-                        addTableHeader(table, "Subtotal", fontHeader, brandColor);
-
-                        // Table Data
-                        boolean alternate = false;
-                        for (DetalleVenta detalle : venta.getDetalles()) {
-                                java.awt.Color bgColor = alternate ? lightGray : java.awt.Color.WHITE;
-                                addTableCell(table, detalle.getProducto().getNombre(), fontNormal, bgColor);
-                                addTableCell(table, String.valueOf(detalle.getCantidad()), fontNormal, bgColor);
-                                addTableCell(table, String.format("Q %.2f", detalle.getPrecioUnitario()), fontNormal,
-                                                bgColor);
-                                addTableCell(table, String.format("Q %.2f", detalle.getSubtotal()), fontNormal,
-                                                bgColor);
-                                alternate = !alternate;
-                        }
-
-                        document.add(table);
-                        document.add(new com.lowagie.text.Paragraph(" ")); // Spacer
-
-                        // Total
-                        com.lowagie.text.pdf.PdfPTable totalTable = new com.lowagie.text.pdf.PdfPTable(2);
-                        totalTable.setWidthPercentage(40);
-                        totalTable.setHorizontalAlignment(com.lowagie.text.Element.ALIGN_RIGHT);
-
-                        com.lowagie.text.pdf.PdfPCell labelCell = new com.lowagie.text.pdf.PdfPCell(
-                                        new com.lowagie.text.Phrase("TOTAL:", fontHeader));
-                        labelCell.setBackgroundColor(brandColor);
-                        labelCell.setPadding(8);
-                        labelCell.setBorder(com.lowagie.text.Rectangle.NO_BORDER);
-                        totalTable.addCell(labelCell);
-
-                        com.lowagie.text.pdf.PdfPCell valueCell = new com.lowagie.text.pdf.PdfPCell(
-                                        new com.lowagie.text.Phrase(String.format("Q %.2f", venta.getMontoTotal()),
-                                                        fontSubTitle));
-                        valueCell.setPadding(8);
-                        valueCell.setBorder(com.lowagie.text.Rectangle.NO_BORDER);
-                        valueCell.setHorizontalAlignment(com.lowagie.text.Element.ALIGN_RIGHT);
-                        totalTable.addCell(valueCell);
-
-                        document.add(totalTable);
-
-                        // Footer
-                        document.add(new com.lowagie.text.Paragraph(" "));
-                        com.lowagie.text.Paragraph footer = new com.lowagie.text.Paragraph(
-                                        "¡Gracias por su compra en Librería María y José!", fontNormal);
-                        footer.setAlignment(com.lowagie.text.Element.ALIGN_CENTER);
-                        document.add(footer);
-
-                        document.close();
-                        return out.toByteArray();
-                } catch (Exception e) {
-                        throw new RuntimeException("Error al generar PDF", e);
-                }
-        }
-
-        private void addTableHeader(com.lowagie.text.pdf.PdfPTable table, String headerTitle,
-                        com.lowagie.text.Font font, java.awt.Color bgColor) {
-                com.lowagie.text.pdf.PdfPCell header = new com.lowagie.text.pdf.PdfPCell();
-                header.setBackgroundColor(bgColor);
-                header.setPadding(8);
-                header.setPhrase(new com.lowagie.text.Phrase(headerTitle, font));
-                table.addCell(header);
-        }
-
-        private void addTableCell(com.lowagie.text.pdf.PdfPTable table, String text, com.lowagie.text.Font font,
-                        java.awt.Color bgColor) {
-                com.lowagie.text.pdf.PdfPCell cell = new com.lowagie.text.pdf.PdfPCell(
-                                new com.lowagie.text.Phrase(text, font));
-                cell.setBackgroundColor(bgColor);
-                cell.setPadding(8);
-                cell.setBorderColor(new java.awt.Color(226, 232, 240));
-                table.addCell(cell);
+                return facturaPdfService.generarFacturaVenta(venta);
         }
 }

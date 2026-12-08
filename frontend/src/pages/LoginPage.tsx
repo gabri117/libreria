@@ -31,10 +31,10 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-scale-in">
+        <div className="min-h-screen bg-gradient-to-br from-[#0b1526] via-[#0d274d] to-[#0b1526] flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-scale-in border border-white/10">
                 {/* Header Section */}
-                <div className="bg-gradient-to-br from-brand-primary-500 via-brand-primary-600 to-brand-primary-700 p-10 text-center relative overflow-hidden">
+                <div className="bg-gradient-to-r from-brand-secondary-500 via-brand-primary-500 to-brand-primary-600 p-10 text-center relative overflow-hidden">
                     {/* Decorative Background Elements */}
                     <div className="absolute top-0 left-0 w-32 h-32 bg-white/20 rounded-full -translate-x-16 -translate-y-16 blur-2xl"></div>
                     <div className="absolute bottom-0 right-0 w-32 h-32 bg-black/5 rounded-full translate-x-16 translate-y-16 blur-2xl"></div>
@@ -61,14 +61,14 @@ export default function LoginPage() {
                 <div className="p-10 bg-white">
                     <form onSubmit={handleSubmit} className="space-y-8">
                         <div className="space-y-3">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Usuario</label>
+                            <label className="text-xs font-bold text-slate-600 uppercase tracking-widest ml-1">Usuario</label>
                             <div className="relative group">
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-primary-500 transition-colors" size={20} />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-brand-primary-600 transition-colors" size={20} />
                                 <input
                                     type="text"
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
-                                    className="w-full pl-12 pr-4 py-4 bg-gray-50 rounded-2xl border-2 border-transparent focus:bg-white focus:border-brand-primary-500/30 focus:ring-4 focus:ring-brand-primary-500/10 outline-none transition-all text-gray-700 font-medium placeholder:text-gray-300"
+                                    className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-2 border-slate-200 focus:bg-white focus:border-brand-primary-600 focus:ring-4 focus:ring-brand-primary-500/15 outline-none transition-all text-slate-900 font-medium placeholder:text-slate-400"
                                     placeholder="Nombre de usuario"
                                     autoFocus
                                 />
@@ -76,20 +76,20 @@ export default function LoginPage() {
                         </div>
 
                         <div className="space-y-3">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Contraseña</label>
+                            <label className="text-xs font-bold text-slate-600 uppercase tracking-widest ml-1">Contraseña</label>
                             <div className="relative group">
-                                <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-primary-500 transition-colors" size={20} />
+                                <Key className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-brand-primary-600 transition-colors" size={20} />
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full pl-12 pr-12 py-4 bg-gray-50 rounded-2xl border-2 border-transparent focus:bg-white focus:border-brand-primary-500/30 focus:ring-4 focus:ring-brand-primary-500/10 outline-none transition-all text-gray-700 font-medium placeholder:text-gray-300"
+                                    className="w-full pl-12 pr-12 py-4 bg-slate-50 rounded-2xl border-2 border-slate-200 focus:bg-white focus:border-brand-primary-600 focus:ring-4 focus:ring-brand-primary-500/15 outline-none transition-all text-slate-900 font-medium placeholder:text-slate-400"
                                     placeholder="••••••••"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand-primary-500 transition-colors"
+                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-brand-primary-600 transition-colors"
                                 >
                                     {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                                 </button>
@@ -102,7 +102,7 @@ export default function LoginPage() {
                             className="
                                 w-full bg-gradient-to-r from-brand-primary-500 to-brand-primary-600 text-white font-black py-4 rounded-2xl
                                 hover:from-brand-primary-600 hover:to-brand-primary-700 active:scale-[0.97] transition-all
-                                flex items-center justify-center gap-3 shadow-xl shadow-brand-primary-500/40
+                                flex items-center justify-center gap-3 shadow-xl shadow-brand-primary-600/30
                                 disabled:opacity-50 disabled:cursor-not-allowed text-lg tracking-wide
                             "
                         >
@@ -118,8 +118,8 @@ export default function LoginPage() {
                     </form>
 
                     <div className="mt-12 text-center">
-                        <p className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">
-                            © 2025 Librería María y José • v1.0
+                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                            © 2026 Librería María y José • v1.0
                         </p>
                     </div>
                 </div>
