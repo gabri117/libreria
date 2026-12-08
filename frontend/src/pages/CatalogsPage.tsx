@@ -32,6 +32,8 @@ import {
 } from '../services/proveedorService';
 
 import type { Categoria, Ubicacion, Proveedor } from '../types';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 type CatalogType = 'categorias' | 'ubicaciones' | 'proveedores';
 type CatalogItem = Categoria | Ubicacion | Proveedor;
@@ -57,6 +59,20 @@ export default function CatalogsPage() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
+
+    const currentItems: CatalogItem[] = activeTab === 'categorias'
+        ? categorias.filter(c => c.nombre.toLowerCase().includes(searchQuery.toLowerCase()))
+        : activeTab === 'ubicaciones'
+            ? ubicaciones.filter(u =>
+                u.nombreCorto.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                u.descripcion.toLowerCase().includes(searchQuery.toLowerCase())
+            )
+            : proveedores.filter(p =>
+                p.nombreEmpresa.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (p.nombreContacto || '').toLowerCase().includes(searchQuery.toLowerCase())
+            );
+
+    const pagination = usePagination(currentItems, 15);
 
     useEffect(() => {
         loadData();
@@ -204,7 +220,7 @@ export default function CatalogsPage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-white/5">
-                                    {filteredData().map((item: CatalogItem) => {
+                                    {pagination.paginatedItems.map((item: CatalogItem) => {
                                         const cat = item as Categoria;
                                         const ubi = item as Ubicacion;
                                         const prov = item as Proveedor;
@@ -287,6 +303,20 @@ export default function CatalogsPage() {
                         </div>
                     )}
                 </div>
+
+                {!isLoading && currentItems.length > 0 && (
+                    <Pagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.totalPages}
+                        totalItems={pagination.totalItems}
+                        pageSize={pagination.pageSize}
+                        startIndex={pagination.startIndex}
+                        endIndex={pagination.endIndex}
+                        onPageChange={pagination.setPage}
+                        onPageSizeChange={pagination.setPageSize}
+                        itemLabel={activeTab}
+                    />
+                )}
             </div>
 
             {isModalOpen && (

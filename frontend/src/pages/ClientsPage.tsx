@@ -7,6 +7,8 @@ import { ClientTable } from '../components/ClientTable';
 import ClientModal from '../components/ClientModal';
 import { obtenerClientes, crearCliente, actualizarCliente, eliminarCliente } from '../services/clienteService';
 import type { Cliente, ClienteFormData } from '../types';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 export default function ClientsPage() {
     const { user } = useAuth();
@@ -78,6 +80,8 @@ export default function ClientsPage() {
         }
     };
 
+    const pagination = usePagination(filteredClientes, 15);
+
     return (
         <div className="min-h-screen font-sans">
             <div className="max-w-full mx-auto p-4 sm:p-8">
@@ -133,13 +137,26 @@ export default function ClientsPage() {
                             <p className="text-gray-500 font-black uppercase tracking-[0.3em] text-xs">Consultando base de datos...</p>
                         </div>
                     ) : (
-                        <div className="glass-panel rounded-[2.5rem] border-white/5 overflow-hidden shadow-2xl shadow-black/40">
-                            <ClientTable
-                                clientes={filteredClientes}
-                                onEdit={(c) => { setSelectedCliente(c); setIsModalOpen(true); }}
-                                onDelete={esAdmin ? handleEliminar : undefined}
+                        <>
+                            <div className="glass-panel rounded-[2.5rem] border-white/5 overflow-hidden shadow-2xl shadow-black/40">
+                                <ClientTable
+                                    clientes={pagination.paginatedItems}
+                                    onEdit={(c) => { setSelectedCliente(c); setIsModalOpen(true); }}
+                                    onDelete={esAdmin ? handleEliminar : undefined}
+                                />
+                            </div>
+                            <Pagination
+                                currentPage={pagination.currentPage}
+                                totalPages={pagination.totalPages}
+                                totalItems={pagination.totalItems}
+                                pageSize={pagination.pageSize}
+                                startIndex={pagination.startIndex}
+                                endIndex={pagination.endIndex}
+                                onPageChange={pagination.setPage}
+                                onPageSizeChange={pagination.setPageSize}
+                                itemLabel="clientes"
                             />
-                        </div>
+                        </>
                     )}
                 </div>
             </div>

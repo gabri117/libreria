@@ -10,6 +10,8 @@ import { OpeningModal } from '../components/CashControl/OpeningModal';
 
 import { ProductCard } from '../components/ProductCard';
 import { CartSidebar } from '../components/CartSidebar';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 export const POSPage = () => {
     const [productos, setProductos] = useState<Producto[]>([]);
@@ -45,6 +47,8 @@ export const POSPage = () => {
             (p.sku || '').toLowerCase().includes(lower)
         );
     }, [productos, busqueda]);
+
+    const pagination = usePagination(productosFiltrados, 20);
 
     const handleAgregar = (producto: Producto) => {
         const agregado = agregarProducto(producto);
@@ -139,15 +143,31 @@ export const POSPage = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 mb-10">
-                                    {productosFiltrados.map((producto) => (
-                                        <ProductCard
-                                            key={producto.productoId}
-                                            product={producto}
-                                            onAdd={handleAgregar}
+                                <>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 mb-6">
+                                        {pagination.paginatedItems.map((producto) => (
+                                            <ProductCard
+                                                key={producto.productoId}
+                                                product={producto}
+                                                onAdd={handleAgregar}
+                                            />
+                                        ))}
+                                    </div>
+                                    <div className="mb-10">
+                                        <Pagination
+                                            currentPage={pagination.currentPage}
+                                            totalPages={pagination.totalPages}
+                                            totalItems={pagination.totalItems}
+                                            pageSize={pagination.pageSize}
+                                            startIndex={pagination.startIndex}
+                                            endIndex={pagination.endIndex}
+                                            onPageChange={pagination.setPage}
+                                            onPageSizeChange={pagination.setPageSize}
+                                            pageSizeOptions={[12, 20, 40, 80]}
+                                            itemLabel="productos"
                                         />
-                                    ))}
-                                </div>
+                                    </div>
+                                </>
                             )}
                         </div>
                     )}

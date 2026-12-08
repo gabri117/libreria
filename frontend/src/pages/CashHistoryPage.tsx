@@ -6,6 +6,8 @@ import type { SesionCaja, EstadoSesion } from '../types';
 import { exportToCsv } from '../utils/csvExport';
 import { toLocalDateKey } from '../utils/dateUtils';
 import { RubberSegment } from '../components/ui/RubberSegment';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 type FiltroEstado = 'Todas' | EstadoSesion;
 
@@ -51,6 +53,8 @@ export const CashHistoryPage = () => {
         if (filtroEstado === 'Todas') return sesiones;
         return sesiones.filter(s => s.estado === filtroEstado);
     }, [sesiones, filtroEstado]);
+
+    const pagination = usePagination(sesionesFiltradas, 15);
 
     const resumen = useMemo(() => {
         const cerradas = sesiones.filter(s => s.estado === 'Cerrada');
@@ -195,7 +199,7 @@ export const CashHistoryPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5 text-sm">
-                                {sesionesFiltradas.map(sesion => {
+                                {pagination.paginatedItems.map(sesion => {
                                     const diff = sesion.diferencia ?? null;
                                     const diffColor =
                                         diff === null
@@ -239,6 +243,20 @@ export const CashHistoryPage = () => {
                     </div>
                 )}
             </div>
+
+            {!isLoading && sesionesFiltradas.length > 0 && (
+                <Pagination
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                    itemLabel="turnos"
+                />
+            )}
         </div>
     );
 };
