@@ -67,7 +67,8 @@ public class VentaServiceImpl implements VentaService {
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Usuario no encontrado ID: " + ventaDTO.getUsuarioId()));
 
-                SesionCaja sesion = sesionCajaRepository.findById(ventaDTO.getSesionId())
+                // Se bloquea la caja: una venta no puede colarse mientras la caja se está cerrando
+                SesionCaja sesion = sesionCajaRepository.findByIdForUpdate(ventaDTO.getSesionId())
                                 .orElseThrow(() -> new RuntimeException(
                                                 "Sesion no encontrada ID: " + ventaDTO.getSesionId()));
 
@@ -197,13 +198,23 @@ public class VentaServiceImpl implements VentaService {
         @Override
         @Transactional
         public VentaDTO anularVenta(Integer ventaId, Integer usuarioId, String motivo) {
-                // 1. Fetch Venta
-                Venta venta = ventaRepository.findById(ventaId)
+                if (motivo == null || motivo.isBlank()) {
+                        throw new IllegalArgumentException("Debes indicar el motivo de la anulación.");
+                }
+
+                // 1. Fetch Venta (con bloqueo para evitar dobles anulaciones)
+                Venta venta = ventaRepository.findByIdForUpdate(ventaId)
                                 .orElseThrow(() -> new RuntimeException("Venta no encontrada ID: " + ventaId));
 
                 // 2. Validate state
                 if (venta.getEstado() == EstadoVenta.Anulada) {
                         throw new RuntimeException("La venta ya está anulada.");
+                }
+                // Si la caja ya se cerró, anular cambiaría un cierre ya cuadrado sin dejar rastro en él.
+                if (venta.getSesion().getEstado() != com.libreria.libreria.model.enums.EstadoSesion.Abierta) {
+                        throw new com.libreria.libreria.exception.BusinessException(
+                                        "No se puede anular: la caja de esta venta ya fue cerrada. "
+                                                        + "Registra una devolución o un ajuste en la caja actual.");
                 }
 
                 // 3. Fetch Usuario
@@ -239,13 +250,18 @@ public class VentaServiceImpl implements VentaService {
                 return mapToDTO(ventaAnulada);
         }
 
+        private static BigDecimal precioOPublico(BigDecimal precio, Producto producto) {
+                return precio != null && precio.compareTo(BigDecimal.ZERO) > 0 ? precio : producto.getPrecioVenta();
+        }
+
         private BigDecimal determinarPrecio(Producto producto, NivelPrecio nivelPrecio) {
                 switch (nivelPrecio) {
+                        // Si el producto no tiene precio mayorista o de costo cargado (null o 0),
+                        // se cobra el precio público en lugar de vender a Q0.
                         case Mayorista:
-                                return producto.getPrecioMayorista();
+                                return precioOPublico(producto.getPrecioMayorista(), producto);
                         case Costo:
-                                // Caution: Usually 'Costo' is internal, but if business allows selling at cost:
-                                return producto.getPrecioCosto() != null ? producto.getPrecioCosto() : BigDecimal.ZERO;
+                                return precioOPublico(producto.getPrecioCosto(), producto);
                         case Publico:
                         default:
                                 return producto.getPrecioVenta();

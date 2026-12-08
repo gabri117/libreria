@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, Package, LogOut, BookOpen, Users, TrendingUp, Shield, Receipt, Wallet, Truck, SlidersHorizontal, ClipboardList, Sun, Moon } from 'lucide-react';
+import { ShoppingCart, Package, LogOut, BookOpen, Users, TrendingUp, Shield, Receipt, Wallet, Truck, ArrowLeftRight, SlidersHorizontal, ClipboardList, Sun, Moon } from 'lucide-react';
 import { useSession } from '../context/SessionContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { StatusBadge } from './CashControl/StatusBadge';
 import { ClosingModal } from './CashControl/ClosingModal';
+import { CashMovementModal } from './CashControl/CashMovementModal';
 import { SquishSwitch } from './ui/SquishSwitch';
 import { WarmTooltip } from './ui/WarmTooltip';
 
@@ -15,6 +16,7 @@ export default function Navbar() {
     const { user, logout } = useAuth();
     const { resolvedTheme, toggleTheme } = useTheme();
     const [isClosingModalOpen, setIsClosingModalOpen] = useState(false);
+    const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
 
     const isActive = (path: string) => location.pathname === path;
 
@@ -199,6 +201,17 @@ export default function Navbar() {
                             />
                         </WarmTooltip>
 
+                        {sesionActiva && (
+                            <button
+                                onClick={async () => { await verificarSesion(); setIsMovementModalOpen(true); }}
+                                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white hover:bg-gray-800 transition-all duration-200"
+                                title="Registrar retiros, gastos o ingresos de efectivo"
+                            >
+                                <ArrowLeftRight className="h-4 w-4" />
+                                <span className="hidden sm:inline">Movimientos</span>
+                            </button>
+                        )}
+
                         <button
                             onClick={handleLogoutClick}
                             className={`
@@ -230,6 +243,14 @@ export default function Navbar() {
                     </div>
                 </div>
             </div>
+
+            {isMovementModalOpen && sesionActiva && (
+                <CashMovementModal
+                    sesion={sesionActiva}
+                    onClose={() => setIsMovementModalOpen(false)}
+                    onRegistrado={verificarSesion}
+                />
+            )}
 
             <ClosingModal
                 isOpen={isClosingModalOpen}

@@ -2,6 +2,7 @@ package com.libreria.libreria.controller;
 
 import com.libreria.libreria.dto.AperturaCajaDTO;
 import com.libreria.libreria.dto.CierreCajaDTO;
+import com.libreria.libreria.dto.MovimientoCajaDTO;
 import com.libreria.libreria.dto.SesionCajaDTO;
 import com.libreria.libreria.model.Usuario;
 import com.libreria.libreria.service.SesionCajaService;
@@ -58,6 +59,23 @@ public class SesionCajaController {
         return ResponseEntity.ok(
                 sesionCajaService.listarHistorialSesiones(usuarioAutenticado.getUsuarioId(),
                         esAdmin(usuarioAutenticado)));
+    }
+
+    @PostMapping("/{id}/movimientos")
+    public ResponseEntity<MovimientoCajaDTO> registrarMovimiento(
+            @PathVariable Integer id,
+            @Valid @RequestBody MovimientoCajaDTO dto,
+            @AuthenticationPrincipal Usuario usuarioAutenticado) {
+        return new ResponseEntity<>(sesionCajaService.registrarMovimiento(id, dto,
+                usuarioAutenticado.getUsuarioId(), esAdmin(usuarioAutenticado)), HttpStatus.CREATED);
+    }
+
+    @GetMapping("/{id}/movimientos")
+    public ResponseEntity<List<MovimientoCajaDTO>> listarMovimientos(
+            @PathVariable Integer id,
+            @AuthenticationPrincipal Usuario usuarioAutenticado) {
+        return ResponseEntity.ok(sesionCajaService.listarMovimientos(id,
+                usuarioAutenticado.getUsuarioId(), esAdmin(usuarioAutenticado)));
     }
 
     private boolean esAdmin(Usuario usuario) {

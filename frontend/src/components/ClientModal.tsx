@@ -77,7 +77,7 @@ const ClientModal = ({ isOpen, onClose, onSave, cliente }: ClientModalProps) => 
                             <h2 className="text-2xl font-black text-white uppercase tracking-tighter leading-none">
                                 {cliente ? 'Ficha de Cliente' : 'Nuevo Cliente'}
                             </h2>
-                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Información de Facturación y Tarifas</p>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Información del Cliente y Tarifas</p>
                         </div>
                     </div>
                     <button onClick={onClose} className="p-3 text-gray-500 hover:text-white rounded-2xl hover:bg-white/5 transition-all">

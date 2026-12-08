@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Banknote, Layers, FileText, Tag } from 'lucide-react';
+import { Trash2, ShoppingBag, Minus, Plus, CreditCard, Banknote, Layers, FileText, Tag, Printer } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { redondear } from '../utils/money';
 import { getApiErrorMessage } from '../utils/apiError';
+import { imprimirTicket } from '../utils/ticket';
 import { ClientSelector } from './ClientSelector';
-import { crearVenta, descargarFactura } from '../services/ventaService';
+import { crearVenta, descargarComprobante } from '../services/ventaService';
 import { toast } from 'react-hot-toast';
 import { useSession } from '../context/SessionContext';
 import type { VentaDTO, DetalleVentaDTO, MetodoPago } from '../types';
@@ -92,6 +93,8 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
             };
 
             const nuevaVenta = await crearVenta(ventaPayload);
+            // Se guarda antes de limpiar el formulario para poder imprimir el vuelto en el ticket
+            const recibidoParaTicket = metodoPago === 'Efectivo' ? montoRecibidoNum : null;
             setSaleStatus('success');
             window.setTimeout(() => setSaleStatus('idle'), 1200);
             limpiarCarrito();
@@ -114,7 +117,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                                     ¡Venta Exitosa!
                                 </p>
                                 <p className="mt-1 text-xs font-bold text-gray-400">
-                                    Factura #{nuevaVenta.ventaId} generada
+                                    Comprobante #{nuevaVenta.ventaId} generado
                                 </p>
                                 <div className="mt-3 flex items-center gap-2">
                                     <span className="text-[10px] font-black text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-md uppercase tracking-tighter border border-emerald-400/20">
@@ -126,21 +129,35 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                     </div>
                     <div className="flex flex-col border-l border-white/5 bg-white/5">
                         <button
+                            onClick={() => {
+                                toast.dismiss(t.id);
+                                try {
+                                    imprimirTicket(nuevaVenta, { efectivoRecibido: recibidoParaTicket });
+                                } catch {
+                                    toast.error('No se pudo imprimir el ticket');
+                                }
+                            }}
+                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-white bg-brand-primary-600/80 hover:bg-brand-primary-500 transition-all uppercase tracking-widest gap-2"
+                        >
+                            <Printer size={18} />
+                            Ticket
+                        </button>
+                        <button
                             onClick={async () => {
                                 if (nuevaVenta.ventaId) {
                                     toast.dismiss(t.id);
                                     try {
-                                        await descargarFactura(nuevaVenta.ventaId);
-                                        toast.success('Factura descargada', { style: { background: '#1e293b', color: '#fff' } });
-                                    } catch (e) {
-                                        toast.error('Error al descargar factura');
+                                        await descargarComprobante(nuevaVenta.ventaId);
+                                        toast.success('Comprobante descargado', { style: { background: '#1e293b', color: '#fff' } });
+                                    } catch {
+                                        toast.error('Error al descargar el comprobante');
                                     }
                                 }
                             }}
-                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2"
+                            className="flex-1 px-6 py-4 flex items-center justify-center text-xs font-black text-brand-primary-400 hover:bg-brand-primary-500 hover:text-white transition-all uppercase tracking-widest gap-2 border-t border-white/5"
                         >
                             <FileText size={18} />
-                            Factura
+                            PDF
                         </button>
                         <button
                             onClick={() => toast.dismiss(t.id)}
@@ -150,7 +167,7 @@ export const CartSidebar = ({ onSaleCompleted }: CartSidebarProps) => {
                         </button>
                     </div>
                 </div>
-            ), { duration: 6000 });
+            ), { duration: 10000 });
 
         } catch (error) {
             console.error(error);
