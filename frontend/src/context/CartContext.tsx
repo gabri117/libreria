@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, type ReactNode, useMemo } from 'react';
 import type { Producto, Cliente } from '../types';
+import { redondear } from '../utils/money';
+import { useAuth } from './AuthContext';
 
 export interface CartItem extends Producto {
     cantidad: number;
@@ -39,6 +41,17 @@ const calcularSubtotal = (precio: number, cantidad: number, descuento: number): 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
     const [items, setItems] = useState<CartItem[]>([]);
     const [clienteSeleccionado, setCliente] = useState<Cliente | null>(null);
+    const { user } = useAuth();
+    const usuarioId = user?.usuarioId ?? null;
+
+    // Al cerrar sesión o cambiar de usuario, el carrito del vendedor anterior no debe heredarse.
+    // (Patrón de React para reiniciar estado cuando cambia un valor, sin useEffect.)
+    const [usuarioPrevio, setUsuarioPrevio] = useState(usuarioId);
+    if (usuarioPrevio !== usuarioId) {
+        setUsuarioPrevio(usuarioId);
+        setItems([]);
+        setCliente(null);
+    }
 
     const getPrecioCorrecto = (producto: Producto, cliente: Cliente | null): number => {
         if (cliente?.nivelPrecioAsignado === 'Mayorista') {
@@ -154,17 +167,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const subtotalBruto = useMemo(
-        () => items.reduce((acc, item) => acc + item.precioAplicado * item.cantidad, 0),
+        () => redondear(items.reduce((acc, item) => acc + item.precioAplicado * item.cantidad, 0)),
         [items]
     );
 
     const totalDescuento = useMemo(
-        () => items.reduce((acc, item) => acc + item.descuento, 0),
+        () => redondear(items.reduce((acc, item) => acc + item.descuento, 0)),
         [items]
     );
 
     const totalVenta = useMemo(
-        () => items.reduce((acc, item) => acc + item.subtotal, 0),
+        () => redondear(items.reduce((acc, item) => acc + item.subtotal, 0)),
         [items]
     );
 

@@ -27,7 +27,6 @@ public class SesionCajaController {
 
     @GetMapping("/activa")
     public ResponseEntity<SesionCajaDTO> obtenerSesionActiva(
-            @RequestParam(required = false) Integer usuarioId,
             @AuthenticationPrincipal Usuario usuarioAutenticado) {
         SesionCajaDTO sesion = sesionCajaService.obtenerSesionActiva(usuarioAutenticado.getUsuarioId());
         if (sesion == null) {
@@ -50,15 +49,18 @@ public class SesionCajaController {
             @Valid @RequestBody CierreCajaDTO dto,
             @AuthenticationPrincipal Usuario usuarioAutenticado) {
         dto.setUsuarioId(usuarioAutenticado.getUsuarioId());
-        return ResponseEntity.ok(sesionCajaService.cerrarSesion(id, dto));
+        return ResponseEntity.ok(sesionCajaService.cerrarSesion(id, dto, esAdmin(usuarioAutenticado)));
     }
 
     @GetMapping("/historial")
     public ResponseEntity<List<SesionCajaDTO>> listarHistorial(
             @AuthenticationPrincipal Usuario usuarioAutenticado) {
-        boolean esAdmin = usuarioAutenticado.getRol() != null
-                && "Administrador".equalsIgnoreCase(usuarioAutenticado.getRol().getNombre());
         return ResponseEntity.ok(
-                sesionCajaService.listarHistorialSesiones(usuarioAutenticado.getUsuarioId(), esAdmin));
+                sesionCajaService.listarHistorialSesiones(usuarioAutenticado.getUsuarioId(),
+                        esAdmin(usuarioAutenticado)));
+    }
+
+    private boolean esAdmin(Usuario usuario) {
+        return usuario.getRol() != null && "Administrador".equalsIgnoreCase(usuario.getRol().getNombre());
     }
 }
