@@ -80,7 +80,7 @@ export default function ClientsPage() {
         }
     };
 
-    const pagination = usePagination(filteredClientes, 15);
+    const pagination = usePagination(filteredClientes, 15, searchTerm);
 
     return (
         <div className="min-h-screen font-sans">

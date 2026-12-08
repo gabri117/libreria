@@ -96,7 +96,7 @@ export default function UsersPage() {
         u.username.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    const pagination = usePagination(filteredUsuarios, 12);
+    const pagination = usePagination(filteredUsuarios, 12, searchQuery);
 
     return (
         <div className="min-h-screen font-sans relative overflow-hidden">

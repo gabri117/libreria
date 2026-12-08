@@ -146,7 +146,7 @@ export default function InventoryPage() {
         (sum, p) => sum + p.precioVenta * p.cantidadStock,
         0
     );
-    const pagination = usePagination(filteredProductos, 15);
+    const pagination = usePagination(filteredProductos, 15, searchTerm);
 
     return (
         <div className="min-h-screen font-sans">
