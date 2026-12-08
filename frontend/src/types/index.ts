@@ -235,4 +235,13 @@ export interface PageResponse<T> {
     last: boolean;
 }
 
+export interface UsuarioItem {
+    usuarioId: number;
+    rolId: number;
+    rolNombre: string;
+    nombreCompleto: string;
+    username: string;
+    activo: boolean;
+}
+
 

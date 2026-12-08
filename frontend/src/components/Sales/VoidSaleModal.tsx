@@ -5,6 +5,7 @@ import { anularVenta } from '../../services/ventaService';
 import type { VentaDTO } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { HoldButton } from '../ui/HoldButton';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 interface VoidSaleModalProps {
     venta: VentaDTO;
@@ -36,9 +37,9 @@ export const VoidSaleModal = ({ venta, onClose, onSuccess }: VoidSaleModalProps)
             });
             toast.success('Venta anulada exitosamente');
             onSuccess();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error);
-            toast.error(error.response?.data?.message || 'Error al anular la venta');
+            toast.error(getApiErrorMessage(error, 'Error al anular la venta'));
         } finally {
             setLoading(false);
         }

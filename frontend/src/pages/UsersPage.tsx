@@ -5,14 +5,16 @@ import { obtenerUsuarios, crearUsuario, actualizarUsuario, cambiarEstadoUsuario,
 import { useAuth } from '../context/AuthContext';
 import { SquishSwitch } from '../components/ui/SquishSwitch';
 import { WarmTooltip } from '../components/ui/WarmTooltip';
+import type { UsuarioItem } from '../types';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function UsersPage() {
     const { user: currentUser } = useAuth();
-    const [usuarios, setUsuarios] = useState<any[]>([]);
+    const [usuarios, setUsuarios] = useState<UsuarioItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingUser, setEditingUser] = useState<any | null>(null);
+    const [editingUser, setEditingUser] = useState<UsuarioItem | null>(null);
     const [formData, setFormData] = useState({
         nombreCompleto: '',
         username: '',
@@ -25,7 +27,7 @@ export default function UsersPage() {
         try {
             const data = await obtenerUsuarios();
             setUsuarios(data);
-        } catch (error) {
+        } catch {
             toast.error('Error cargando usuarios');
         } finally {
             setIsLoading(false);
@@ -42,7 +44,7 @@ export default function UsersPage() {
         setIsModalOpen(true);
     };
 
-    const openEditModal = (user: any) => {
+    const openEditModal = (user: UsuarioItem) => {
         setEditingUser(user);
         setFormData({
             nombreCompleto: user.nombreCompleto,
@@ -72,18 +74,18 @@ export default function UsersPage() {
             setEditingUser(null);
             setFormData({ nombreCompleto: '', username: '', password: '', rolId: 2 });
             loadUsuarios();
-        } catch (error: any) {
-            toast.error(error?.message || 'Error al guardar usuario');
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, 'Error al guardar usuario'));
         }
     };
 
-    const handleToggleActivo = async (user: any) => {
+    const handleToggleActivo = async (user: UsuarioItem) => {
         try {
             await cambiarEstadoUsuario(user.usuarioId, !user.activo);
             toast.success(`Usuario ${!user.activo ? 'activado' : 'desactivado'} correctamente`);
             loadUsuarios();
-        } catch (error: any) {
-            toast.error(error?.message || 'Error al cambiar estado del usuario');
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, 'Error al cambiar estado del usuario'));
         }
     };
 

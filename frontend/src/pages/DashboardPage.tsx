@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { DollarSign, ShoppingBag, TrendingUp, Calendar, ArrowRight, Award, CreditCard } from 'lucide-react';
@@ -25,11 +25,7 @@ export const DashboardPage = () => {
     // El cajero ve solo sus propias ventas; la analítica global es del administrador.
     const esAdmin = user?.rol === 'Administrador';
 
-    useEffect(() => {
-        cargarDatos();
-    }, []);
-
-    const cargarDatos = async () => {
+    const cargarDatos = useCallback(async () => {
         try {
             const fin = new Date();
             const inicio30Dias = new Date();
@@ -54,7 +50,11 @@ export const DashboardPage = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [esAdmin]);
+
+    useEffect(() => {
+        cargarDatos();
+    }, [cargarDatos]);
 
     const stats = useMemo(() => {
         // Excluir ventas anuladas de los KPIs y gráfica financiera

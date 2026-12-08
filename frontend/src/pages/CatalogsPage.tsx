@@ -34,6 +34,17 @@ import {
 import type { Categoria, Ubicacion, Proveedor } from '../types';
 
 type CatalogType = 'categorias' | 'ubicaciones' | 'proveedores';
+type CatalogItem = Categoria | Ubicacion | Proveedor;
+type CatalogFormState = {
+    nombre?: string;
+    descripcion?: string;
+    nombreCorto?: string;
+    nombreEmpresa?: string;
+    nombreContacto?: string;
+    telefono?: string;
+    email?: string;
+    nitProveedor?: string;
+};
 
 export default function CatalogsPage() {
     const [activeTab, setActiveTab] = useState<CatalogType>('categorias');
@@ -45,7 +56,7 @@ export default function CatalogsPage() {
     const [proveedores, setProveedores] = useState<Proveedor[]>([]);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<any>(null);
+    const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
 
     useEffect(() => {
         loadData();
@@ -62,7 +73,7 @@ export default function CatalogsPage() {
             setCategorias(cats);
             setUbicaciones(ubis);
             setProveedores(provs);
-        } catch (error) {
+        } catch {
             toast.error('Error al cargar datos');
         } finally {
             setIsLoading(false);
@@ -193,44 +204,49 @@ export default function CatalogsPage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-white/5">
-                                    {filteredData().map((item: any) => (
-                                        <tr key={activeTab === 'categorias' ? item.categoriaId : activeTab === 'ubicaciones' ? item.ubicacionId : item.proveedorId} className="hover:bg-white/[0.03] transition-all duration-300 group">
+                                    {filteredData().map((item: CatalogItem) => {
+                                        const cat = item as Categoria;
+                                        const ubi = item as Ubicacion;
+                                        const prov = item as Proveedor;
+                                        const rowId = activeTab === 'categorias' ? cat.categoriaId : activeTab === 'ubicaciones' ? ubi.ubicacionId : prov.proveedorId;
+                                        return (
+                                        <tr key={rowId} className="hover:bg-white/[0.03] transition-all duration-300 group">
                                             {activeTab === 'categorias' && (
                                                 <>
-                                                    <td className="px-6 py-5 font-mono text-[10px] font-bold text-gray-500">#{item.categoriaId}</td>
+                                                    <td className="px-6 py-5 font-mono text-[10px] font-bold text-gray-500">#{cat.categoriaId}</td>
                                                     <td className="px-6 py-5">
                                                         <span className="text-white font-black tracking-tight group-hover:text-brand-primary-400 transition-colors uppercase text-sm">
-                                                            {item.nombre}
+                                                            {cat.nombre}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-5 text-gray-500 font-bold text-xs max-w-xs truncate">{item.descripcion || '-'}</td>
+                                                    <td className="px-6 py-5 text-gray-500 font-bold text-xs max-w-xs truncate">{cat.descripcion || '-'}</td>
                                                 </>
                                             )}
                                             {activeTab === 'ubicaciones' && (
                                                 <>
-                                                    <td className="px-6 py-5 font-mono text-[10px] font-bold text-gray-500">#{item.ubicacionId}</td>
+                                                    <td className="px-6 py-5 font-mono text-[10px] font-bold text-gray-500">#{ubi.ubicacionId}</td>
                                                     <td className="px-6 py-5">
                                                         <span className="text-white font-black tracking-tight group-hover:text-brand-primary-400 transition-colors uppercase text-sm">
-                                                            {item.nombreCorto}
+                                                            {ubi.nombreCorto}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-5 text-gray-500 font-bold text-xs max-w-xs truncate">{item.descripcion}</td>
+                                                    <td className="px-6 py-5 text-gray-500 font-bold text-xs max-w-xs truncate">{ubi.descripcion}</td>
                                                 </>
                                             )}
                                             {activeTab === 'proveedores' && (
                                                 <>
-                                                    <td className="px-6 py-5 font-mono text-[10px] font-bold text-gray-500">#{item.proveedorId}</td>
+                                                    <td className="px-6 py-5 font-mono text-[10px] font-bold text-gray-500">#{prov.proveedorId}</td>
                                                     <td className="px-6 py-5">
                                                         <div className="flex flex-col">
                                                             <span className="text-white font-black tracking-tight group-hover:text-brand-primary-400 transition-colors uppercase text-sm">
-                                                                {item.nombreEmpresa}
+                                                                {prov.nombreEmpresa}
                                                             </span>
-                                                            <span className="text-[10px] font-bold text-gray-600 mt-1">{item.nitProveedor || 'S/N NIT'}</span>
+                                                            <span className="text-[10px] font-bold text-gray-600 mt-1">{prov.nitProveedor || 'S/N NIT'}</span>
                                                         </div>
                                                     </td>
-                                                    <td className="px-6 py-5 text-gray-400 font-bold text-xs">{item.nombreContacto || '-'}</td>
+                                                    <td className="px-6 py-5 text-gray-400 font-bold text-xs">{prov.nombreContacto || '-'}</td>
                                                     <td className="px-6 py-5">
-                                                        <span className="text-brand-secondary-400 font-black text-xs tracking-widest">{item.telefono || '-'}</span>
+                                                        <span className="text-brand-secondary-400 font-black text-xs tracking-widest">{prov.telefono || '-'}</span>
                                                     </td>
                                                 </>
                                             )}
@@ -243,7 +259,7 @@ export default function CatalogsPage() {
                                                         <Pencil size={16} strokeWidth={2.5} />
                                                     </button>
                                                     <button
-                                                        onClick={() => handleDelete(activeTab === 'categorias' ? item.categoriaId : activeTab === 'ubicaciones' ? item.ubicacionId : item.proveedorId)}
+                                                        onClick={() => handleDelete(rowId)}
                                                         className="p-3 glass-card border-white/5 text-gray-500 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/5 rounded-xl transition-all active:scale-90 group/btn"
                                                     >
                                                         <Trash2 size={16} strokeWidth={2.5} />
@@ -251,7 +267,8 @@ export default function CatalogsPage() {
                                                 </div>
                                             </td>
                                         </tr>
-                                    ))}
+                                        );
+                                    })}
                                     {filteredData().length === 0 && (
                                         <tr>
                                             <td colSpan={5} className="px-6 py-24 text-center">
@@ -284,10 +301,17 @@ export default function CatalogsPage() {
     );
 }
 
+interface CatalogModalProps {
+    type: CatalogType;
+    onClose: () => void;
+    onSave: () => void;
+    item: CatalogItem | null;
+}
+
 // Inline Modal Component for simplicity in this artifact
-function CatalogModal({ type, onClose, onSave, item }: any) {
-    const [formData, setFormData] = useState<any>(
-        item || (type === 'categorias' ? { nombre: '', descripcion: '' } :
+function CatalogModal({ type, onClose, onSave, item }: CatalogModalProps) {
+    const [formData, setFormData] = useState<CatalogFormState>(
+        (item as CatalogFormState | null) || (type === 'categorias' ? { nombre: '', descripcion: '' } :
             type === 'ubicaciones' ? { nombreCorto: '', descripcion: '' } :
                 { nombreEmpresa: '', nombreContacto: '', telefono: '', email: '', nitProveedor: '' })
     );
@@ -296,14 +320,23 @@ function CatalogModal({ type, onClose, onSave, item }: any) {
         e.preventDefault();
         try {
             if (type === 'categorias') {
-                if (item) await actualizarCategoria(item.categoriaId, formData);
-                else await crearCategoria(formData);
+                const payload = { nombre: formData.nombre || '', descripcion: formData.descripcion };
+                if (item) await actualizarCategoria((item as Categoria).categoriaId, payload);
+                else await crearCategoria(payload);
             } else if (type === 'ubicaciones') {
-                if (item) await actualizarUbicacion(item.ubicacionId, formData);
-                else await crearUbicacion(formData);
+                const payload = { nombreCorto: formData.nombreCorto || '', descripcion: formData.descripcion || '' };
+                if (item) await actualizarUbicacion((item as Ubicacion).ubicacionId, payload);
+                else await crearUbicacion(payload);
             } else {
-                if (item) await actualizarProveedor(item.proveedorId, formData);
-                else await crearProveedor(formData);
+                const payload = {
+                    nombreEmpresa: formData.nombreEmpresa || '',
+                    nombreContacto: formData.nombreContacto,
+                    telefono: formData.telefono,
+                    email: formData.email,
+                    nitProveedor: formData.nitProveedor
+                };
+                if (item) await actualizarProveedor((item as Proveedor).proveedorId, payload);
+                else await crearProveedor(payload);
             }
             toast.success('Guardado correctamente');
             onSave();
