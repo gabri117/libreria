@@ -7,6 +7,8 @@ import { SquishSwitch } from '../components/ui/SquishSwitch';
 import { WarmTooltip } from '../components/ui/WarmTooltip';
 import type { UsuarioItem } from '../types';
 import { getApiErrorMessage } from '../utils/apiError';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 export default function UsersPage() {
     const { user: currentUser } = useAuth();
@@ -94,6 +96,8 @@ export default function UsersPage() {
         u.username.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
+    const pagination = usePagination(filteredUsuarios, 12);
+
     return (
         <div className="min-h-screen font-sans relative overflow-hidden">
             {/* Background Decorative Elements */}
@@ -149,8 +153,9 @@ export default function UsersPage() {
                         <p className="text-gray-500 font-black uppercase tracking-[0.2em] text-xs">Sincronizando equipo...</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
-                        {filteredUsuarios.map((user) => (
+                    <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
+                            {pagination.paginatedItems.map((user) => (
                             <div key={user.usuarioId} className="glass-card rounded-[2rem] p-8 border-white/5 hover:border-brand-primary-500/30 transition-all duration-500 group relative overflow-hidden">
                                 {/* Hover background effect */}
                                 <div className="absolute inset-0 bg-gradient-to-br from-brand-primary-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -223,7 +228,20 @@ export default function UsersPage() {
                                 </div>
                             </div>
                         ))}
-                    </div>
+                        </div>
+                        <Pagination
+                            currentPage={pagination.currentPage}
+                            totalPages={pagination.totalPages}
+                            totalItems={pagination.totalItems}
+                            pageSize={pagination.pageSize}
+                            startIndex={pagination.startIndex}
+                            endIndex={pagination.endIndex}
+                            onPageChange={pagination.setPage}
+                            onPageSizeChange={pagination.setPageSize}
+                            pageSizeOptions={[9, 12, 24, 48]}
+                            itemLabel="usuarios"
+                        />
+                    </>
                 )}
 
                 {!isLoading && filteredUsuarios.length === 0 && (
