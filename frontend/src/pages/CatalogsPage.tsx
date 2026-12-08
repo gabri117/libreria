@@ -72,7 +72,7 @@ export default function CatalogsPage() {
                 (p.nombreContacto || '').toLowerCase().includes(searchQuery.toLowerCase())
             );
 
-    const pagination = usePagination(currentItems, 15);
+    const pagination = usePagination(currentItems, 15, `${activeTab}|${searchQuery}`);
 
     useEffect(() => {
         loadData();
