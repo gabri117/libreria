@@ -16,10 +16,22 @@ export interface PaginationResult<T> {
  * Hook reactivo de paginación en cliente con auto-ajuste de página.
  * Si se agregan, eliminan o filtran elementos, currentPage se ajusta automáticamente
  * dentro de [1, totalPages] sin efectos secundarios ni páginas vacías.
+ *
+ * `resetKey` representa los criterios de búsqueda/filtro de la vista: cuando cambia,
+ * se vuelve a la página 1 para que las primeras coincidencias siempre queden visibles.
+ * Recargar los mismos datos (p. ej. tras editar un registro) NO reinicia la página.
  */
-export function usePagination<T>(items: T[], initialPageSize = 15): PaginationResult<T> {
+export function usePagination<T>(items: T[], initialPageSize = 15, resetKey: unknown = null): PaginationResult<T> {
     const [page, setPageState] = useState<number>(1);
     const [pageSize, setPageSizeState] = useState<number>(initialPageSize);
+    const [lastResetKey, setLastResetKey] = useState<unknown>(resetKey);
+
+    // Ajuste de estado derivado durante el render (patrón recomendado por React),
+    // evita un render intermedio mostrando la página anterior.
+    if (!Object.is(lastResetKey, resetKey)) {
+        setLastResetKey(resetKey);
+        setPageState(1);
+    }
 
     const totalItems = items.length;
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));

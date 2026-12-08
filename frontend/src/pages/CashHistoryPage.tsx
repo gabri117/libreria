@@ -54,7 +54,7 @@ export const CashHistoryPage = () => {
         return sesiones.filter(s => s.estado === filtroEstado);
     }, [sesiones, filtroEstado]);
 
-    const pagination = usePagination(sesionesFiltradas, 15);
+    const pagination = usePagination(sesionesFiltradas, 15, filtroEstado);
 
     const resumen = useMemo(() => {
         const cerradas = sesiones.filter(s => s.estado === 'Cerrada');

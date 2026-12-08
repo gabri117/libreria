@@ -95,7 +95,7 @@ export const SalesHistoryPage = () => {
         );
     }, [ventas, busqueda]);
 
-    const pagination = usePagination(ventasFiltradas, 15);
+    const pagination = usePagination(ventasFiltradas, 15, `${busqueda}|${JSON.stringify(filtros)}`);
 
     const handleVoidSuccess = () => {
         cargarVentas();

@@ -48,7 +48,7 @@ export const POSPage = () => {
         );
     }, [productos, busqueda]);
 
-    const pagination = usePagination(productosFiltrados, 20);
+    const pagination = usePagination(productosFiltrados, 20, busqueda);
 
     const handleAgregar = (producto: Producto) => {
         const agregado = agregarProducto(producto);
