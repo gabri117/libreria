@@ -6,6 +6,7 @@ import { obtenerProveedores } from '../services/proveedorService';
 import { obtenerProductos } from '../services/productoService';
 import type { CompraDTO, DetalleCompraDTO, Producto, Proveedor } from '../types';
 import { toLocalDateKey } from '../utils/dateUtils';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export const PurchasesPage = () => {
     const [compras, setCompras] = useState<CompraDTO[]>([]);
@@ -144,8 +145,8 @@ export const PurchasesPage = () => {
             setDetalles([]);
             setFechaCompra(toLocalDateKey(new Date()));
             await cargarTodo();
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Error al registrar compra');
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, 'Error al registrar compra'));
         } finally {
             setIsSubmitting(false);
         }

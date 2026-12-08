@@ -5,6 +5,7 @@ import { obtenerAjustesInventario, registrarAjusteInventario } from '../services
 import { obtenerProductos } from '../services/productoService';
 import type { AjusteInventarioDTO, Producto } from '../types';
 import { RubberSegment } from '../components/ui/RubberSegment';
+import { getApiErrorMessage } from '../utils/apiError';
 
 const MOTIVOS_RAPIDOS = [
     'Producto dañado',
@@ -91,8 +92,8 @@ export const InventoryAdjustmentsPage = () => {
             setMotivo('');
             setTipo('salida');
             await cargarDatos();
-        } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'Error al registrar ajuste');
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, 'Error al registrar ajuste'));
         } finally {
             setIsSubmitting(false);
         }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardList, RefreshCw, Loader2, Search, ChevronLeft, ChevronRight, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -7,7 +7,7 @@ import {
     obtenerAuditLogsPorUsuario
 } from '../services/auditService';
 import { obtenerUsuarios } from '../services/userService';
-import type { AuditLogDTO, PageResponse, TipoAccion } from '../types';
+import type { AuditLogDTO, PageResponse, TipoAccion, UsuarioItem } from '../types';
 
 type VistaAudit = 'todos' | 'sesiones';
 
@@ -24,7 +24,7 @@ const PAGE_SIZE = 20;
 
 export const AuditLogPage = () => {
     const [pageData, setPageData] = useState<PageResponse<AuditLogDTO> | null>(null);
-    const [usuarios, setUsuarios] = useState<any[]>([]);
+    const [usuarios, setUsuarios] = useState<UsuarioItem[]>([]);
     const [vista, setVista] = useState<VistaAudit>('todos');
     const [selectedUsuarioId, setSelectedUsuarioId] = useState<number>(0);
     const [page, setPage] = useState<number>(0);
@@ -39,7 +39,7 @@ export const AuditLogPage = () => {
             });
     }, []);
 
-    const cargarLogs = async (targetPage = page) => {
+    const cargarLogs = useCallback(async (targetPage: number) => {
         setIsLoading(true);
         try {
             let data: PageResponse<AuditLogDTO>;
@@ -57,11 +57,11 @@ export const AuditLogPage = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [vista, selectedUsuarioId]);
 
     useEffect(() => {
         cargarLogs(page);
-    }, [vista, selectedUsuarioId, page]);
+    }, [cargarLogs, page]);
 
     const handleChangeVista = (nuevaVista: VistaAudit) => {
         setSelectedUsuarioId(0);

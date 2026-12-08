@@ -79,6 +79,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useSession = () => {
     const context = useContext(SessionContext);
     if (!context) throw new Error('useSession must be used within a SessionProvider');

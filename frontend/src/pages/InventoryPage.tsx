@@ -5,6 +5,7 @@ import ProductTable from '../components/ProductTable';
 import ProductModal from '../components/ProductModal';
 import { exportToCsv } from '../utils/csvExport';
 import { toLocalDateKey } from '../utils/dateUtils';
+import { getApiErrorMessage } from '../utils/apiError';
 import {
     obtenerProductos,
     crearProducto,
@@ -90,10 +91,9 @@ export default function InventoryPage() {
             await cargarDatos();
             setIsModalOpen(false);
             setSelectedProducto(null);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error al guardar producto:', error);
-            const errorMessage = error.response?.data?.message || 'Error al guardar el producto';
-            toast.error(errorMessage);
+            toast.error(getApiErrorMessage(error, 'Error al guardar el producto'));
             throw error; // Re-throw para que el modal maneje el estado de carga
         }
     };
@@ -107,10 +107,9 @@ export default function InventoryPage() {
             await eliminarProducto(id);
             toast.success('Producto eliminado correctamente');
             await cargarDatos();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error al eliminar producto:', error);
-            const errorMessage = error.response?.data?.message || 'Error al eliminar el producto';
-            toast.error(errorMessage);
+            toast.error(getApiErrorMessage(error, 'Error al eliminar el producto'));
         }
     };
 
