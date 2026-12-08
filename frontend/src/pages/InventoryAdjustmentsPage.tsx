@@ -6,6 +6,8 @@ import { obtenerProductos } from '../services/productoService';
 import type { AjusteInventarioDTO, Producto } from '../types';
 import { RubberSegment } from '../components/ui/RubberSegment';
 import { getApiErrorMessage } from '../utils/apiError';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 const MOTIVOS_RAPIDOS = [
     'Producto dañado',
@@ -58,6 +60,7 @@ export const InventoryAdjustmentsPage = () => {
         ? productoSeleccionado.cantidadStock + cantidadConSigno
         : null;
     const stockInvalido = stockResultante !== null && stockResultante < 0;
+    const pagination = usePagination(ajustes, 15);
 
     const handleGuardar = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -149,7 +152,7 @@ export const InventoryAdjustmentsPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5 text-sm">
-                                {ajustes.map(ajuste => {
+                                {pagination.paginatedItems.map(ajuste => {
                                     const esEntrada = ajuste.cantidad > 0;
                                     return (
                                         <tr key={ajuste.ajusteId} className="hover:bg-white/[0.03] transition-colors">
@@ -180,6 +183,20 @@ export const InventoryAdjustmentsPage = () => {
                     </div>
                 )}
             </div>
+
+            {!isLoading && ajustes.length > 0 && (
+                <Pagination
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                    itemLabel="ajustes"
+                />
+            )}
 
             {/* Modal Nuevo Ajuste */}
             {isModalOpen && (

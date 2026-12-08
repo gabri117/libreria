@@ -6,6 +6,8 @@ import ProductModal from '../components/ProductModal';
 import { exportToCsv } from '../utils/csvExport';
 import { toLocalDateKey } from '../utils/dateUtils';
 import { getApiErrorMessage } from '../utils/apiError';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 import {
     obtenerProductos,
     crearProducto,
@@ -144,6 +146,7 @@ export default function InventoryPage() {
         (sum, p) => sum + p.precioVenta * p.cantidadStock,
         0
     );
+    const pagination = usePagination(filteredProductos, 15);
 
     return (
         <div className="min-h-screen font-sans">
@@ -264,13 +267,26 @@ export default function InventoryPage() {
                             <p className="text-gray-500 font-black uppercase tracking-[0.3em] text-xs">Escaneando inventario...</p>
                         </div>
                     ) : (
-                        <div className="glass-panel rounded-[2.5rem] border-white/5 overflow-hidden shadow-2xl shadow-black/40">
-                            <ProductTable
-                                productos={filteredProductos}
-                                onEdit={handleEditarProducto}
-                                onDelete={handleEliminarProducto}
+                        <>
+                            <div className="glass-panel rounded-[2.5rem] border-white/5 overflow-hidden shadow-2xl shadow-black/40">
+                                <ProductTable
+                                    productos={pagination.paginatedItems}
+                                    onEdit={handleEditarProducto}
+                                    onDelete={handleEliminarProducto}
+                                />
+                            </div>
+                            <Pagination
+                                currentPage={pagination.currentPage}
+                                totalPages={pagination.totalPages}
+                                totalItems={pagination.totalItems}
+                                pageSize={pagination.pageSize}
+                                startIndex={pagination.startIndex}
+                                endIndex={pagination.endIndex}
+                                onPageChange={pagination.setPage}
+                                onPageSizeChange={pagination.setPageSize}
+                                itemLabel="productos"
                             />
-                        </div>
+                        </>
                     )}
                 </div>
 

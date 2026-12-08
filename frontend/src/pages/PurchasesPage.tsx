@@ -7,6 +7,8 @@ import { obtenerProductos } from '../services/productoService';
 import type { CompraDTO, DetalleCompraDTO, Producto, Proveedor } from '../types';
 import { toLocalDateKey } from '../utils/dateUtils';
 import { getApiErrorMessage } from '../utils/apiError';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 export const PurchasesPage = () => {
     const [compras, setCompras] = useState<CompraDTO[]>([]);
@@ -115,6 +117,8 @@ export const PurchasesPage = () => {
         [detalles]
     );
 
+    const pagination = usePagination(compras, 15);
+
     const handleGuardarCompra = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!proveedorId) {
@@ -203,7 +207,7 @@ export const PurchasesPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5 text-sm">
-                                {compras.map(compra => (
+                                {pagination.paginatedItems.map(compra => (
                                     <tr key={compra.compraId} className="hover:bg-white/[0.03] transition-colors">
                                         <td className="py-4 px-5 font-black text-gray-300">#{compra.compraId}</td>
                                         <td className="py-4 px-5 text-gray-300">{compra.fechaCompra}</td>
@@ -229,6 +233,20 @@ export const PurchasesPage = () => {
                     </div>
                 )}
             </div>
+
+            {!isLoading && compras.length > 0 && (
+                <Pagination
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                    itemLabel="compras"
+                />
+            )}
 
             {/* Modal Nueva Compra */}
             {isModalOpen && (

@@ -16,6 +16,8 @@ import { useAuth } from '../context/AuthContext';
 import { exportToCsv } from '../utils/csvExport';
 import { toLocalDateKey } from '../utils/dateUtils';
 import { WarmTooltip } from '../components/ui/WarmTooltip';
+import { usePagination } from '../hooks/usePagination';
+import { Pagination } from '../components/ui/Pagination';
 
 export const SalesHistoryPage = () => {
     const [ventas, setVentas] = useState<VentaDTO[]>([]);
@@ -92,6 +94,8 @@ export const SalesHistoryPage = () => {
             v.clienteNombre?.toLowerCase().includes(lower)
         );
     }, [ventas, busqueda]);
+
+    const pagination = usePagination(ventasFiltradas, 15);
 
     const handleVoidSuccess = () => {
         cargarVentas();
@@ -304,7 +308,7 @@ export const SalesHistoryPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5">
-                                {ventasFiltradas.map((venta) => (
+                                {pagination.paginatedItems.map((venta) => (
                                     <tr key={venta.ventaId} className="group hover:bg-white/5 transition-all duration-300 border-l-4 border-l-transparent hover:border-l-brand-primary-500">
                                         <td className="px-6 py-5">
                                             <span className="text-sm font-black text-white bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">
@@ -417,6 +421,20 @@ export const SalesHistoryPage = () => {
                 {/* Subtle Table Footer Glow */}
                 <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-brand-primary-500/5 rounded-full blur-[100px] pointer-events-none"></div>
             </div>
+
+            {!loading && ventasFiltradas.length > 0 && (
+                <Pagination
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                    itemLabel="ventas"
+                />
+            )}
 
             {/* Modals */}
             {selectedSale && (
