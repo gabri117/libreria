@@ -4,6 +4,19 @@ Esta guía prepara la PC de la librería para ejecutar el sistema **sin Docker**
 
 ---
 
+## Instalación Rápida (1 Clic — Recomendada)
+Si ya instalaste **Java 21** y **PostgreSQL 15+** en la PC de la librería y copiaste la carpeta del proyecto (ya empaquetada con `target\libreria-0.0.1-SNAPSHOT.jar`), solo haz **doble clic** en:
+
+```text
+instalar_en_esta_pc.bat
+```
+
+El instalador crea automáticamente el usuario y base de datos en PostgreSQL (sin borrar datos si ya existía), genera `.env` con un `JWT_SECRET` seguro, crea el ícono en el Escritorio, programa el backup diario a las 8:00 PM, configura la contraseña de `administradorLB` y abre la aplicación lista para usar.
+
+---
+
+## Instalación Manual (paso a paso)
+
 ## 1. Requisitos (una sola vez en la PC)
 1. **Java 21 (Eclipse Temurin JRE/JDK 21)** instalado y en el `PATH`.
 2. **PostgreSQL 15 o superior** instalado como servicio de Windows (asegúrate de incluir `pg_dump` en el `PATH`).
