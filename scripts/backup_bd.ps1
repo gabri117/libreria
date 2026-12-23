@@ -49,9 +49,23 @@ if (-not (Test-Path $BackupDir)) {
 $Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 $OutputFile = Join-Path $BackupDir "backup_${DbName}_${Timestamp}.sql"
 
+$pgDumpCmd = Get-Command pg_dump -ErrorAction SilentlyContinue
+$PgDumpExe = if ($pgDumpCmd) { $pgDumpCmd.Source } else { $null }
+if (-not $PgDumpExe -and (Test-Path "C:\Program Files\PostgreSQL")) {
+    $found = Get-ChildItem -Path "C:\Program Files\PostgreSQL" -Directory |
+        Sort-Object Name -Descending |
+        ForEach-Object { Join-Path $_.FullName "bin\pg_dump.exe" } |
+        Where-Object { Test-Path $_ } |
+        Select-Object -First 1
+    $PgDumpExe = $found
+}
+if (-not $PgDumpExe) {
+    throw "No se encontró pg_dump.exe en el PATH ni en C:\Program Files\PostgreSQL\*\bin"
+}
+
 $env:PGPASSWORD = $DbPassword
 try {
-    pg_dump -h $DbHost -p $DbPort -U $DbUser -d $DbName -F p -f $OutputFile
+    & $PgDumpExe -h $DbHost -p $DbPort -U $DbUser -d $DbName -F p -f $OutputFile
     Write-Host "Backup generado correctamente: $OutputFile" -ForegroundColor Green
 } finally {
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
