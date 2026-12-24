@@ -30,6 +30,19 @@ function Find-PostgresBin {
     return $null
 }
 
+function Read-EnvFile([string]$path) {
+    $map = @{}
+    if (-not (Test-Path $path)) { return $map }
+    Get-Content $path | ForEach-Object {
+        $line = $_.Trim()
+        if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+            $parts = $line.Split("=", 2)
+            $map[$parts[0].Trim()] = $parts[1].Trim()
+        }
+    }
+    return $map
+}
+
 function New-RandomBase64Key([int]$bytesLength = 32) {
     $bytes = New-Object byte[] $bytesLength
     $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -64,14 +77,14 @@ if (-not (Test-Path $JarPath)) {
 }
 Write-Host "    OK: $JarPath" -ForegroundColor Green
 
-# 2. Verificar Java 21
+# 2. Verificar Java 21 (usando cmd /c para evitar NativeCommandError en PowerShell 5.1)
 Write-Step "2/7 Verificando Java 21..."
 $javaExe = Get-Command java -ErrorAction SilentlyContinue
 if (-not $javaExe) {
     throw "Java no esta instalado o no esta en el PATH. Instala Eclipse Temurin JDK/JRE 21 primero."
 }
-$javaVerOut = (& java -version 2>&1) | Select-Object -First 1
-if ($javaVerOut -notmatch '"21\.') {
+$javaVerOut = (cmd /c "java -version 2>&1" | Select-Object -First 1)
+if ("$javaVerOut" -notmatch '"21\.') {
     Write-Host "    Advertencia: se detecto '$javaVerOut'. Se recomienda Java 21." -ForegroundColor Yellow
 } else {
     Write-Host "    OK: $javaVerOut" -ForegroundColor Green
@@ -103,7 +116,10 @@ if (Test-Path $EnvPath) {
     $resp = Read-Host "Ya existe un archivo .env en esta carpeta. Deseas conservarlo? (S/N) [S]"
     if (-not $resp -or $resp -match '^[SsYy]') {
         $usarEnvExistente = $true
-        Write-Host "    Se conservara el .env existente." -ForegroundColor Green
+        $envMap = Read-EnvFile $EnvPath
+        if ($envMap["DB_USER"]) { $dbUser = $envMap["DB_USER"] }
+        if ($envMap["DB_PASSWORD"]) { $dbPass = $envMap["DB_PASSWORD"] }
+        Write-Host "    Se conservara el .env existente (usuario BD: $dbUser)." -ForegroundColor Green
     }
 }
 
@@ -112,8 +128,8 @@ if (-not $usarEnvExistente) {
     $dbPass = if ($inputDbPass) { $inputDbPass } else { New-RandomPassword 20 }
 }
 
-$adminPosPass = Read-Host "Contrasena para iniciar sesion como 'administradorLB' en el POS (Enter = no cambiar / usar Admin1234! en instalacion nueva)"
-if (-not $adminPosPass -and -not $usarEnvExistente) {
+$adminPosPass = Read-Host "Contrasena para iniciar sesion como 'administradorLB' en el POS (Enter = Admin1234!)"
+if (-not $adminPosPass) {
     $adminPosPass = "Admin1234!"
 }
 
@@ -125,21 +141,35 @@ if (-not $backupDir) {
 # 5. Crear usuario y base de datos en PostgreSQL (idempotente, NO borra datos existentes)
 Write-Step "5/7 Preparando base de datos '$dbName' en PostgreSQL..."
 $env:PGPASSWORD = $pgAdminPass
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 try {
-    if (-not $usarEnvExistente) {
+    if ($dbPass) {
         $escapedDbPass = $dbPass.Replace("'", "''")
         $sqlUser = "DO `$`$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$dbUser') THEN CREATE USER $dbUser WITH PASSWORD '$escapedDbPass'; ELSE ALTER USER $dbUser WITH PASSWORD '$escapedDbPass'; END IF; END `$`$;"
         & $psqlExe -h localhost -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c $sqlUser | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Error al conectar con PostgreSQL como 'postgres'. Verifica que la contrasena de 'postgres' sea correcta y el servicio este activo."
+        }
     }
 
-    $dbExists = (& $psqlExe -h localhost -p 5432 -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$dbName'").Trim()
+    $dbExistsRaw = & $psqlExe -h localhost -p 5432 -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$dbName'"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Error consultando bases de datos en PostgreSQL."
+    }
+    $dbExists = ("$dbExistsRaw").Trim()
+
     if ($dbExists -ne "1") {
         & $psqlExe -h localhost -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $dbName OWNER $dbUser;" | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "No se pudo crear la base de datos '$dbName'."
+        }
         Write-Host "    Base de datos '$dbName' creada correctamente." -ForegroundColor Green
     } else {
         Write-Host "    La base de datos '$dbName' ya existe (datos conservados intactos)." -ForegroundColor Green
     }
 } finally {
+    $ErrorActionPreference = $prevEap
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }
 
@@ -156,7 +186,8 @@ JWT_SECRET=$jwtSecret
 JWT_EXPIRATION=86400000
 CORS_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
 "@
-    Set-Content -Path $EnvPath -Value $envContent -Encoding UTF8
+    # Escribir UTF-8 SIN BOM (dotenv-java falla si .env tiene BOM de PowerShell 5.1)
+    [System.IO.File]::WriteAllText($EnvPath, $envContent, (New-Object System.Text.UTF8Encoding($false)))
     Write-Host "    Archivo .env creado con JWT_SECRET Base64 seguro." -ForegroundColor Green
 } else {
     Write-Step "6/7 Usando archivo .env existente..."
@@ -173,15 +204,15 @@ if (-not (Test-Path $backupDir)) {
 try {
     $backupScript = Join-Path $PSScriptRoot "backup_bd.ps1"
     $taskAction = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$backupScript`" -BackupDir `"$backupDir`""
-    schtasks /Create /F /SC DAILY /ST 20:00 /TN "POS-Libreria-Backup-Diario" /TR $taskAction | Out-Null
+    cmd /c "schtasks /Create /F /SC DAILY /ST 20:00 /TN `"POS-Libreria-Backup-Diario`" /TR `"$taskAction`"" | Out-Null
     Write-Host "    Backup diario programado a las 8:00 PM en: $backupDir" -ForegroundColor Green
 } catch {
     Write-Host "    Aviso: no se pudo registrar la tarea programada automaticamente (puedes crearla manualmente luego)." -ForegroundColor Yellow
 }
 
-# Arrancar el sistema para que Flyway cree/actualice tablas y fijar password del admin
-Write-Host "`nIniciando el sistema por primera vez (Flyway creara/actualizara las tablas)..." -ForegroundColor Cyan
-Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "cd /d `"$RootDir`" && java -jar target\libreria-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod" -WindowStyle Minimized
+# Arrancar el sistema en segundo plano sin ventana (javaw) para que Flyway cree/actualice tablas
+Write-Host "`nIniciando el sistema por primera vez..." -ForegroundColor Cyan
+Start-Process -FilePath "javaw" -ArgumentList "-jar", "target\libreria-0.0.1-SNAPSHOT.jar", "--spring.profiles.active=prod" -WorkingDirectory $RootDir
 
 $ready = $false
 for ($i = 0; $i -lt 45; $i++) {
@@ -197,12 +228,19 @@ if (-not $ready) {
 } else {
     if ($adminPosPass) {
         $env:PGPASSWORD = $pgAdminPass
+        $prevEap2 = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
         try {
             $escapedAdminPass = $adminPosPass.Replace("'", "''")
             $sqlAdmin = "CREATE EXTENSION IF NOT EXISTS pgcrypto; UPDATE Usuarios SET password_hash = crypt('$escapedAdminPass', gen_salt('bf', 12)), activo = TRUE WHERE username = 'administradorLB';"
             & $psqlExe -h localhost -p 5432 -U postgres -d $dbName -v ON_ERROR_STOP=1 -c $sqlAdmin | Out-Null
-            Write-Host "Contrasena de 'administradorLB' configurada correctamente." -ForegroundColor Green
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "Contrasena de 'administradorLB' configurada correctamente." -ForegroundColor Green
+            } else {
+                Write-Host "Aviso: no se pudo actualizar la contrasena de administradorLB automaticamente." -ForegroundColor Yellow
+            }
         } finally {
+            $ErrorActionPreference = $prevEap2
             Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
         }
     }
